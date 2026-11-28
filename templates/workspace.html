@@ -70,21 +70,25 @@
                         <b class="preview-speaking">SAMPLE</b>
                     </article>
                     <article class="preview-video-tile candidate-tile">
+                        <video id="preview-camera" autoplay playsinline muted hidden aria-label="Your local camera preview"></video>
                         <div class="preview-avatar candidate-avatar">{{ name[0]|upper }}</div>
-                        <span>{{ name }} <small>Your practice tile</small></span>
-                        <b class="preview-camera-label">CAMERA OFF</b>
+                        <span>{{ name }} <small id="preview-mic-status">Microphone not connected</small></span>
+                        <b class="preview-camera-label" id="preview-camera-label">CAMERA OFF</b>
                     </article>
-                    <div class="preview-call-controls" aria-label="Demo call controls">
-                        <button type="button" class="preview-control" data-demo-toggle aria-pressed="false">Mic muted</button>
-                        <button type="button" class="preview-control" data-demo-toggle aria-pressed="false">Camera off</button>
-                        <span>Controls are visual demo only</span>
+                    <div class="preview-call-controls" aria-label="Local camera and microphone controls">
+                        <button type="button" class="button preview-enable" id="preview-enable-devices">Enable camera &amp; mic</button>
+                        <button type="button" class="preview-control" id="preview-mic-toggle" aria-pressed="false" disabled>Mic muted</button>
+                        <button type="button" class="preview-control" id="preview-camera-toggle" aria-pressed="false" disabled>Camera off</button>
+                        <div class="preview-mic-meter" id="preview-mic-meter" role="meter" aria-label="Microphone input level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                        <span>Local device test only</span>
                     </div>
+                    <p class="preview-device-status" id="preview-device-status" role="status" aria-live="polite">Your camera and microphone stay off until you choose Enable camera &amp; mic.</p>
                 </div>
                 <aside class="preview-interview-details">
                     <p class="eyebrow">{{ preview_role }} · {{ preview_difficulty }}</p>
                     <h2>Practice question</h2>
                     <p>{{ preview_question }}</p>
-                    <div class="preview-call-note"><strong>What this preview shows</strong><span>A sample interview layout. It does not access your camera or microphone, record you, or connect to a real interviewer.</span></div>
+                    <div class="preview-call-note"><strong>Local device preview only</strong><span>When enabled, your camera and microphone are used only in this browser to preview video and check mic input. Nothing is recorded or sent to a server, and no interviewer is connected. Use a secure HTTPS connection or localhost.</span></div>
                     <form action="/interview" method="POST">
                         <input type="hidden" name="role" value="{{ preview_role }}">
                         <input type="hidden" name="difficulty" value="{{ preview_difficulty }}">
