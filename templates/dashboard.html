@@ -18,8 +18,11 @@
             <a href="/coding"><span>&lt;/&gt;</span> Coding Arena</a>
             <a href="/questions"><span>?</span> Question Library</a>
             <a href="/answer-studio"><span>✦</span> Answer Studio</a>
+            <a href="/quiz"><span>✓</span> Interview Quiz</a>
             <a href="/roadmap"><span>↗</span> Career Roadmap</a>
+            <a href="/daily-tasks"><span>☑</span> Daily Tasks</a>
             <a href="/challenge"><span>⚡</span> Daily Challenge</a>
+            <a href="/preview"><span>▣</span> Interview Preview</a>
             <a href="/history"><span>◷</span> Interview History</a>
             <a href="/copilot"><span>✦</span> AI Copilot</a>
         </nav>
@@ -95,6 +98,16 @@
                 <div class="panel-heading"><div><p class="eyebrow">PERSONALIZED</p><h2>Recommended practice</h2></div></div>
                 {% if role_counts %}{% for item in role_counts %}<a href="/studio"><span>{{ loop.index }}</span><div><strong>{{ item.role }}</strong><small>Average {{ item.avg_score }}/100</small></div><b>→</b></a>{% endfor %}{% else %}<a href="/answer-studio"><span>1</span><div><strong>Answer structure</strong><small>Build a clear, evidence-based response</small></div><b>→</b></a><a href="/questions"><span>2</span><div><strong>Behavioral questions</strong><small>Practice the STAR framework</small></div><b>→</b></a>{% endif %}
             </article>
+        </section>
+
+        <section class="panel dashboard-practice-links">
+            <div class="panel-heading"><div><p class="eyebrow">KEEP PRACTICING</p><h2>More ways to prepare</h2></div></div>
+            <div class="practice-link-grid">
+                <a href="/daily-tasks"><span>☑</span><strong>Daily tasks</strong><small>Build a simple routine</small></a>
+                <a href="/quiz"><span>✓</span><strong>Quick quiz</strong><small>Test interview fundamentals</small></a>
+                <a href="/preview"><span>▣</span><strong>Online interview preview</strong><small>See a simulated practice call</small></a>
+                <a href="/questions"><span>?</span><strong>More questions</strong><small>Browse the expanded library</small></a>
+            </div>
         </section>
     </main>
 </body>

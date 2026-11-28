@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 1000);
     }
 
-    const roadmapChecks = document.querySelectorAll(".task-row input");
+    const roadmapChecks = document.querySelectorAll("#roadmap-tasks .task-row input");
     if (roadmapChecks.length) {
         const savedTasks = JSON.parse(localStorage.getItem("interviewmate-roadmap") || "[]");
         roadmapChecks.forEach(function (checkbox, index) {
@@ -169,6 +169,201 @@ document.addEventListener("DOMContentLoaded", function () {
                 localStorage.setItem("interviewmate-roadmap", JSON.stringify(completed));
             });
         });
+    }
+
+    const dailyTasks = document.querySelector("#daily-tasks");
+    if (dailyTasks) {
+        const checks = Array.from(dailyTasks.querySelectorAll("[data-daily-task]"));
+        const progress = document.querySelector("#daily-task-progress");
+        const resetButton = document.querySelector("#reset-daily-tasks");
+        const storageKey = `interviewmate-daily-${dailyTasks.dataset.taskDate}`;
+        let completed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+        function updateDailyTasks() {
+            completed = checks.map(check => check.checked);
+            localStorage.setItem(storageKey, JSON.stringify(completed));
+            const count = completed.filter(Boolean).length;
+            if (progress) progress.textContent = `${count} of ${checks.length} complete`;
+        }
+
+        checks.forEach(function (check, index) {
+            check.checked = Boolean(completed[index]);
+            check.addEventListener("change", updateDailyTasks);
+        });
+        updateDailyTasks();
+        if (resetButton) {
+            resetButton.addEventListener("click", function () {
+                checks.forEach(check => { check.checked = false; });
+                updateDailyTasks();
+            });
+        }
+    }
+
+    const quizForm = document.querySelector("#interview-quiz");
+    const quizScore = document.querySelector("#quiz-score");
+    const quizReset = document.querySelector("#quiz-reset");
+    if (quizForm && quizScore) {
+        const quizQuestions = Array.from(quizForm.querySelectorAll(".quiz-question"));
+        quizForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            let correct = 0;
+            quizQuestions.forEach(function (question) {
+                const selected = question.querySelector("input:checked");
+                const feedback = question.querySelector(".quiz-feedback");
+                const isCorrect = selected && Number(selected.value) === Number(question.dataset.answer);
+                question.classList.toggle("quiz-correct", Boolean(isCorrect));
+                question.classList.toggle("quiz-incorrect", !isCorrect);
+                if (isCorrect) correct += 1;
+                feedback.textContent = `${selected ? (isCorrect ? "Correct. " : "Not quite. ") : "No answer selected. "} ${question.dataset.explanation}`;
+            });
+            quizScore.textContent = `Score: ${correct} / ${quizQuestions.length}`;
+        });
+        if (quizReset) {
+            quizReset.addEventListener("click", function () {
+                quizForm.reset();
+                quizQuestions.forEach(function (question) {
+                    question.classList.remove("quiz-correct", "quiz-incorrect");
+                    question.querySelector(".quiz-feedback").textContent = "";
+                });
+                quizScore.textContent = "";
+            });
+        }
+    }
+
+    const enablePreviewDevices = document.querySelector("#preview-enable-devices");
+    const previewCamera = document.querySelector("#preview-camera");
+    const previewCameraPlaceholder = document.querySelector(".candidate-avatar");
+    const previewCameraLabel = document.querySelector("#preview-camera-label");
+    const previewMicStatus = document.querySelector("#preview-mic-status");
+    const previewDeviceStatus = document.querySelector("#preview-device-status");
+    const previewMicToggle = document.querySelector("#preview-mic-toggle");
+    const previewCameraToggle = document.querySelector("#preview-camera-toggle");
+    const previewMicMeter = document.querySelector("#preview-mic-meter");
+    if (enablePreviewDevices && previewCamera && previewDeviceStatus) {
+        let localStream = null;
+        let audioContext = null;
+        let meterFrame = 0;
+
+        function setPreviewStatus(message) {
+            previewDeviceStatus.textContent = message;
+        }
+
+        function stopLocalDevices() {
+            if (meterFrame) window.cancelAnimationFrame(meterFrame);
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
+            if (audioContext && audioContext.state !== "closed") {
+                audioContext.close().catch(error => {
+                    console.error("Could not close the local microphone meter.", error);
+                });
+            }
+        }
+
+        function updateMicMeter(analyser, samples) {
+            analyser.getByteTimeDomainData(samples);
+            let total = 0;
+            samples.forEach(sample => {
+                const normalized = (sample - 128) / 128;
+                total += normalized * normalized;
+            });
+            const level = Math.min(100, Math.round(Math.sqrt(total / samples.length) * 260));
+            const meterFill = previewMicMeter && previewMicMeter.querySelector("span");
+            if (meterFill) meterFill.style.width = `${level}%`;
+            if (previewMicMeter) previewMicMeter.setAttribute("aria-valuenow", String(level));
+            meterFrame = window.requestAnimationFrame(() => updateMicMeter(analyser, samples));
+        }
+
+        enablePreviewDevices.addEventListener("click", async function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setPreviewStatus("Camera and microphone preview needs a supported browser and a secure HTTPS or localhost connection.");
+                enablePreviewDevices.disabled = true;
+                return;
+            }
+
+            enablePreviewDevices.disabled = true;
+            setPreviewStatus("Waiting for camera and microphone permission...");
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: true,
+                    video: {facingMode: "user"}
+                });
+                previewCamera.srcObject = localStream;
+                previewCamera.hidden = false;
+                if (previewCameraPlaceholder) previewCameraPlaceholder.hidden = true;
+                if (previewCameraLabel) previewCameraLabel.textContent = "CAMERA ON";
+                if (previewMicStatus) previewMicStatus.textContent = "Microphone on · local only";
+
+                const videoTrack = localStream.getVideoTracks()[0];
+                const audioTrack = localStream.getAudioTracks()[0];
+                if (previewCameraToggle && videoTrack) {
+                    previewCameraToggle.disabled = false;
+                    previewCameraToggle.setAttribute("aria-pressed", "true");
+                    previewCameraToggle.textContent = "Camera on";
+                    previewCameraToggle.addEventListener("click", function () {
+                        videoTrack.enabled = !videoTrack.enabled;
+                        previewCamera.hidden = !videoTrack.enabled;
+                        if (previewCameraPlaceholder) previewCameraPlaceholder.hidden = videoTrack.enabled;
+                        if (previewCameraLabel) previewCameraLabel.textContent = videoTrack.enabled ? "CAMERA ON" : "CAMERA OFF";
+                        previewCameraToggle.setAttribute("aria-pressed", String(videoTrack.enabled));
+                        previewCameraToggle.textContent = videoTrack.enabled ? "Camera on" : "Camera off";
+                    });
+                }
+                if (previewMicToggle && audioTrack) {
+                    previewMicToggle.disabled = false;
+                    previewMicToggle.setAttribute("aria-pressed", "true");
+                    previewMicToggle.textContent = "Mic on";
+                    previewMicToggle.addEventListener("click", function () {
+                        audioTrack.enabled = !audioTrack.enabled;
+                        previewMicToggle.setAttribute("aria-pressed", String(audioTrack.enabled));
+                        previewMicToggle.textContent = audioTrack.enabled ? "Mic on" : "Mic muted";
+                        if (previewMicStatus) {
+                            previewMicStatus.textContent = audioTrack.enabled
+                                ? "Microphone on · local only"
+                                : "Microphone muted";
+                        }
+                    });
+                }
+
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext && audioTrack && previewMicMeter) {
+                    try {
+                        audioContext = new AudioContext();
+                        const analyser = audioContext.createAnalyser();
+                        analyser.fftSize = 256;
+                        audioContext.createMediaStreamSource(localStream).connect(analyser);
+                        if (audioContext.state === "suspended") await audioContext.resume();
+                        updateMicMeter(analyser, new Uint8Array(analyser.fftSize));
+                    } catch (error) {
+                        console.error("Could not start the local microphone input meter.", error);
+                        setPreviewStatus("Camera and microphone are active locally, but the microphone level meter could not start.");
+                    }
+                }
+
+                previewCamera.play().catch(error => {
+                    console.error("Could not play the local camera preview.", error);
+                    setPreviewStatus("Camera is connected locally. Select the camera preview to start video.");
+                });
+                enablePreviewDevices.textContent = "Devices enabled";
+                enablePreviewDevices.disabled = true;
+                if (!audioContext) {
+                    setPreviewStatus("Camera and microphone are active in this browser only. They are not recorded or sent.");
+                } else if (previewDeviceStatus.textContent === "Waiting for camera and microphone permission...") {
+                    setPreviewStatus("Camera and microphone are active in this browser only. They are not recorded or sent.");
+                }
+            } catch (error) {
+                console.error("Could not start the local camera and microphone preview.", error);
+                const messages = {
+                    NotAllowedError: "Camera or microphone permission was denied. Allow access in your browser settings and try again.",
+                    NotFoundError: "No camera or microphone was found on this device.",
+                    NotReadableError: "The camera or microphone is busy in another app. Close it and try again.",
+                    OverconstrainedError: "The requested camera or microphone setting is not available.",
+                    SecurityError: "Camera and microphone access requires a secure HTTPS or localhost connection."
+                };
+                setPreviewStatus(messages[error.name] || `Could not start camera and microphone: ${error.name || "unknown error"}.`);
+                enablePreviewDevices.disabled = false;
+            }
+        });
+
+        window.addEventListener("pagehide", stopLocalDevices, {once: true});
     }
 
     const speakButton = document.querySelector("#speak-question");
