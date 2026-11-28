@@ -18,8 +18,11 @@
             <a class="{{ 'active' if active == 'coding' else '' }}" href="/coding"><span>&lt;/&gt;</span> Coding Arena</a>
             <a class="{{ 'active' if active == 'questions' else '' }}" href="/questions"><span>?</span> Question Library</a>
             <a class="{{ 'active' if active == 'answer' else '' }}" href="/answer-studio"><span>✦</span> Answer Studio</a>
+            <a class="{{ 'active' if active == 'quiz' else '' }}" href="/quiz"><span>✓</span> Interview Quiz</a>
             <a class="{{ 'active' if active == 'roadmap' else '' }}" href="/roadmap"><span>↗</span> Career Roadmap</a>
+            <a class="{{ 'active' if active == 'daily-tasks' else '' }}" href="/daily-tasks"><span>☑</span> Daily Tasks</a>
             <a class="{{ 'active' if active == 'challenge' else '' }}" href="/challenge"><span>⚡</span> Daily Challenge</a>
+            <a class="{{ 'active' if active == 'preview' else '' }}" href="/preview"><span>▣</span> Interview Preview</a>
             <a class="{{ 'active' if active == 'history' else '' }}" href="/history"><span>◷</span> Interview History</a>
             <a class="{{ 'active' if active == 'copilot' else '' }}" href="/copilot"><span>✦</span> AI Copilot</a>
             
@@ -51,11 +54,65 @@
             <div class="setup-grid">
                 <label>Interview category<select name="role">{% for role in roles %}<option>{{ role }}</option>{% endfor %}</select></label>
                 <label>Difficulty<select name="difficulty">{% for level in difficulties %}<option>{{ level }}</option>{% endfor %}</select></label>
-                <label>Question count<select><option>5 questions</option></select></label>
+                <label>Question count<select disabled><option>5 questions per session</option></select></label>
                 <label>Answer timer<select name="answer_time"><option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
             </div>
             <button type="submit">Start interview</button>
         </form>
+        {% elif active == 'preview' %}
+        <section class="panel interview-preview">
+            <div class="preview-call-top"><span><i></i> SIMULATED PRACTICE CALL</span><small>PREVIEW ONLY · NO LIVE CONNECTION</small></div>
+            <div class="preview-call-layout">
+                <div class="preview-video-stage">
+                    <article class="preview-video-tile interviewer-tile">
+                        <div class="preview-avatar interviewer-avatar">IM</div>
+                        <span>InterviewMate interviewer <small>Demo interviewer</small></span>
+                        <b class="preview-speaking">SAMPLE</b>
+                    </article>
+                    <article class="preview-video-tile candidate-tile">
+                        <div class="preview-avatar candidate-avatar">{{ name[0]|upper }}</div>
+                        <span>{{ name }} <small>Your practice tile</small></span>
+                        <b class="preview-camera-label">CAMERA OFF</b>
+                    </article>
+                    <div class="preview-call-controls" aria-label="Demo call controls">
+                        <button type="button" class="preview-control" data-demo-toggle aria-pressed="false">Mic muted</button>
+                        <button type="button" class="preview-control" data-demo-toggle aria-pressed="false">Camera off</button>
+                        <span>Controls are visual demo only</span>
+                    </div>
+                </div>
+                <aside class="preview-interview-details">
+                    <p class="eyebrow">{{ preview_role }} · {{ preview_difficulty }}</p>
+                    <h2>Practice question</h2>
+                    <p>{{ preview_question }}</p>
+                    <div class="preview-call-note"><strong>What this preview shows</strong><span>A sample interview layout. It does not access your camera or microphone, record you, or connect to a real interviewer.</span></div>
+                    <form action="/interview" method="POST">
+                        <input type="hidden" name="role" value="{{ preview_role }}">
+                        <input type="hidden" name="difficulty" value="{{ preview_difficulty }}">
+                        <input type="hidden" name="answer_time" value="120">
+                        <button type="submit">Start a real text mock interview <span aria-hidden="true">→</span></button>
+                    </form>
+                </aside>
+            </div>
+        </section>
+        {% elif active == 'quiz' %}
+        <section class="quiz-panel">
+            <form id="interview-quiz" class="quiz-list">
+                {% for item in quiz_questions %}
+                {% set question_index = loop.index0 %}
+                <fieldset class="panel quiz-question" data-answer="{{ item.answer }}" data-explanation="{{ item.explanation|e }}">
+                    <legend><span>QUESTION {{ loop.index }} OF {{ quiz_questions|length }}</span><strong>{{ item.question }}</strong></legend>
+                    <div class="quiz-options">
+                        {% for option in item.options %}
+                        <label><input type="radio" name="quiz-{{ question_index }}" value="{{ loop.index0 }}"><span>{{ option }}</span></label>
+                        {% endfor %}
+                    </div>
+                    <p class="quiz-feedback" aria-live="polite"></p>
+                </fieldset>
+                {% endfor %}
+                <div class="quiz-actions"><button type="submit">Check my answers</button><button type="button" id="quiz-reset" class="secondary-button">Try again</button><strong id="quiz-score" role="status"></strong></div>
+            </form>
+        </section>
+        {% elif active == 'copilot' %}
             {% elif active == 'copilot' %}
             <section class="panel copilot-panel">
                 <div class="panel-heading"><div><p class="eyebrow">SAFE AI ASSISTANT</p><h2>What would you like to practice?</h2></div><div class="copilot-heading-aside"><span class="level-badge">Powered by AI</span><div class="copilot-orb" aria-hidden="true"><span>✦</span><i></i><i></i></div></div></div>
@@ -101,7 +158,20 @@
         {% elif active == 'answer' %}
         <div class="workspace-grid"><form method="POST" class="panel"><label>Your interview answer<textarea name="answer" rows="12" placeholder="Paste or write an answer..."></textarea></label><button type="submit">Improve answer</button></form>{% if result %}<section class="panel result-panel"><p class="eyebrow">STRUCTURE SCORE</p><div class="score-ring" style="--score: {{ result.score }}"><strong>{{ result.score }}</strong><span>/100</span></div><h3>Missing points</h3><ul>{% for item in result.missing %}<li>{{ item }}</li>{% endfor %}</ul><h3>STRONGER SAMPLE STRUCTURE</h3><p>{{ result.sample }}</p></section>{% endif %}</div>
         {% elif active == 'roadmap' %}
-        <section class="roadmap-grid"><div class="panel"><p class="eyebrow">THIS WEEK</p><h2>Your preparation plan</h2>{% for task in tasks %}<label class="task-row"><input type="checkbox" {% if task.done %}checked{% endif %}><span><strong>{{ task.title }}</strong><small>{{ task.detail }}</small></span></label>{% endfor %}</div><aside class="panel"><p class="eyebrow">TARGET TRACK</p><h2>Software Developer</h2><p>Build consistency with one concept, one practice answer, and one timed interview per week.</p></aside></section>
+        <section class="roadmap-grid"><div class="panel" id="roadmap-tasks"><p class="eyebrow">THIS WEEK</p><h2>Your preparation plan</h2>{% for task in tasks %}<label class="task-row"><input type="checkbox" {% if task.done %}checked{% endif %}><span><strong>{{ task.title }}</strong><small>{{ task.detail }}</small></span></label>{% endfor %}</div><aside class="panel"><p class="eyebrow">TARGET TRACK</p><h2>Software Developer</h2><p>Build consistency with one concept, one practice answer, and one timed interview per week.</p></aside></section>
+        {% elif active == 'daily-tasks' %}
+        <section class="daily-tasks-layout">
+            <article class="panel daily-tasks-panel" id="daily-tasks" data-task-date="{{ task_date }}">
+                <div class="panel-heading"><div><p class="eyebrow">TODAY · {{ task_date }}</p><h2>Your practice checklist</h2></div><span class="level-badge" id="daily-task-progress">0 of {{ tasks|length }} complete</span></div>
+                <div class="daily-task-list">
+                    {% for task in tasks %}
+                    <label class="task-row daily-task-row"><input type="checkbox" data-daily-task><span><strong>{{ task.title }}</strong><small>{{ task.detail }}</small></span></label>
+                    {% endfor %}
+                </div>
+                <button type="button" id="reset-daily-tasks" class="secondary-button">Reset today's checklist</button>
+            </article>
+            <aside class="panel daily-task-tip"><p class="eyebrow">MAKE IT A HABIT</p><h2>Small steps add up.</h2><p>These tasks are saved in this browser for today. Come back tomorrow for a fresh checklist.</p><a class="button" href="/challenge">Start today's question <span aria-hidden="true">→</span></a></aside>
+        </section>
         {% elif active == 'challenge' %}
         <section class="panel challenge-panel"><div class="challenge-meta"><span class="level-badge">{{ challenge.difficulty }}</span><span>{{ challenge.category }}</span></div><h2>{{ challenge.question }}</h2>
             {% if challenge_completed %}
