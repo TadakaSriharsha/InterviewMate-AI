@@ -256,7 +256,9 @@ QUESTIONS = {
             "How does a for loop differ from a while loop?",
             "What is the difference between a module and a package?",
             "How would you read a file safely in Python?",
-            "How would you sort a list of dictionaries by one of their values?"
+            "How would you sort a list of dictionaries by one of their values?",
+            "What is a list comprehension, and when would you use one?",
+            "How do you check whether a key exists in a dictionary?"
         ],
         "Intermediate": [
             "What are decorators, and where have you used one?",
@@ -268,7 +270,9 @@ QUESTIONS = {
             "How would you write and test a reusable API client?",
             "What is the Global Interpreter Lock, and when does it matter?",
             "How do you structure a medium-sized Python application?",
-            "How would you design a cache with expiration and invalidation?"
+            "How would you design a cache with expiration and invalidation?",
+            "How would you test a function that makes an external API request?",
+            "When would you use a dataclass instead of a regular Python class?"
         ],
         "Advanced": [
             "How would you profile and optimize a Python service with high latency?",
@@ -280,7 +284,9 @@ QUESTIONS = {
             "How do you design backward-compatible Python library APIs?",
             "What are common causes of memory leaks in long-running Python processes?",
             "How would you investigate and resolve contention in a high-throughput service?",
-            "How would you ensure a Python service shuts down gracefully while cleaning up resources?"
+            "How would you ensure a Python service shuts down gracefully while cleaning up resources?",
+            "How would you make a distributed task safe to retry after a timeout?",
+            "How would you investigate increasing memory use in a long-running Python worker?"
         ]
     },
     "Web Developer": {
@@ -294,7 +300,9 @@ QUESTIONS = {
             "What is the purpose of HTML forms and their labels?",
             "How do CSS Flexbox and Grid help with layouts?",
             "What is an API, and how does a web page use one?",
-            "How do alt text and descriptive link labels help people use a website?"
+            "How do alt text and descriptive link labels help people use a website?",
+            "What is the purpose of the viewport meta tag?",
+            "How do you link a CSS file to an HTML page?"
         ],
         "Intermediate": [
             "How do you manage client-side state in a complex web application?",
@@ -306,7 +314,9 @@ QUESTIONS = {
             "How do you make interactive components accessible?",
             "What is the purpose of content security policy headers?",
             "How do you test a web interface across different screen sizes?",
-            "How would you reduce unnecessary re-renders in a component-based interface?"
+            "How would you reduce unnecessary re-renders in a component-based interface?",
+            "How should a frontend handle an API request that fails?",
+            "What is the difference between local storage and session storage?"
         ],
         "Advanced": [
             "How would you diagnose a production web performance regression?",
@@ -318,7 +328,9 @@ QUESTIONS = {
             "How would you design resilient frontend behavior for unreliable networks?",
             "What metrics would you use to assess real-user web performance?",
             "How would you approach accessibility in a large existing product?",
-            "How would you safely roll out a major frontend change to users?"
+            "How would you safely roll out a major frontend change to users?",
+            "How would you prevent stale data when multiple requests race to update a view?",
+            "How would you plan an accessible design-system migration across many teams?"
         ]
     },
     "Java Developer": {
@@ -332,7 +344,9 @@ QUESTIONS = {
             "What are the main access modifiers in Java?",
             "How does an ArrayList differ from an array?",
             "What is method overloading?",
-            "How do String, StringBuilder, and StringBuffer differ?"
+            "How do String, StringBuilder, and StringBuffer differ?",
+            "What is a constructor, and when is it called?",
+            "How do you compare two strings in Java?"
         ],
         "Intermediate": [
             "How do equals() and hashCode() work together?",
@@ -344,7 +358,9 @@ QUESTIONS = {
             "What are the benefits and risks of using CompletableFuture?",
             "How do HashMap and ConcurrentHashMap differ?",
             "How do you organize tests for a Spring service?",
-            "When is Optional useful, and when should you avoid using it?"
+            "When is Optional useful, and when should you avoid using it?",
+            "How does try-with-resources help manage resources?",
+            "What is the difference between an abstract class and an interface?"
         ],
         "Advanced": [
             "How would you investigate long garbage-collection pauses in production?",
@@ -356,7 +372,9 @@ QUESTIONS = {
             "What design considerations matter when building a distributed Java system?",
             "How would you reduce allocation pressure in a latency-sensitive application?",
             "How would you structure observability for a large Java platform?",
-            "How would you plan a safe Java runtime upgrade across multiple services?"
+            "How would you plan a safe Java runtime upgrade across multiple services?",
+            "How would you investigate a deadlock in a production Java service?",
+            "How would you design idempotent processing for retried messages?"
         ]
     }
 }
@@ -1155,6 +1173,53 @@ QUESTION_LIBRARY = [
     {"question": "What is the difference between a process and a thread?", "category": "Java", "difficulty": "Intermediate", "answer": "Processes have separate address spaces; threads within a process share memory and resources. Threads require careful synchronization."},
     {"question": "How would you optimize a slow SQL query?", "category": "SQL", "difficulty": "Intermediate", "answer": "Inspect the execution plan, validate indexes, reduce unnecessary columns and scans, improve predicates, and measure before and after."},
     {"question": "Explain the bias-variance tradeoff.", "category": "AI & Machine Learning", "difficulty": "Advanced", "answer": "Bias is error from oversimplified assumptions; variance is sensitivity to training data. Tune model flexibility and validation strategy to balance them."},
+    {"question": "How do you handle an exception without hiding useful debugging information?", "category": "Python", "difficulty": "Beginner", "answer": "Catch the narrow exception you expect, preserve useful context in logs, and either recover deliberately or let the error surface."},
+    {"question": "What is a Python generator, and when is it useful?", "category": "Python", "difficulty": "Intermediate", "answer": "A generator yields values lazily, which can reduce memory use when processing a sequence that does not need to be held all at once."},
+    {"question": "How would you make a Python API endpoint easier to test?", "category": "Python", "difficulty": "Advanced", "answer": "Separate request handling from business logic, inject external dependencies, validate inputs, and test success and failure cases independently."},
+    {"question": "What is the difference between == and === in JavaScript?", "category": "JavaScript", "difficulty": "Beginner", "answer": "The strict equality operator === compares without type coercion, while == may coerce types. Prefer strict equality for predictable comparisons."},
+    {"question": "How do you prevent a form from submitting invalid data?", "category": "Web", "difficulty": "Beginner", "answer": "Use accessible native constraints for immediate feedback and validate the same rules on the server because client-side checks can be bypassed."},
+    {"question": "How would you handle loading, empty, and error states in a web interface?", "category": "Web", "difficulty": "Intermediate", "answer": "Represent each state explicitly, provide clear user feedback and recovery actions, and avoid leaving stale or ambiguous content visible."},
+    {"question": "How would you make an API change without breaking existing clients?", "category": "System Design", "difficulty": "Advanced", "answer": "Prefer additive changes, measure client usage, document deprecation, provide a migration window, and monitor compatibility during rollout."},
+    {"question": "What makes a database index useful, and what is its trade-off?", "category": "SQL", "difficulty": "Intermediate", "answer": "Indexes can speed up selected reads but consume storage and add write/update work. Choose them based on measured query patterns."},
+    {"question": "What is the difference between an interface and an abstract class in Java?", "category": "Java", "difficulty": "Beginner", "answer": "An interface describes a contract that classes can implement; an abstract class can also share state and implementation among related classes."},
+    {"question": "How would you diagnose a slow endpoint in production?", "category": "System Design", "difficulty": "Advanced", "answer": "Use traces and metrics to locate latency, inspect database and dependency timings, reproduce safely, and compare measurements before and after a fix."},
+    {"question": "Tell me about a time you received difficult feedback.", "category": "Behavioral", "difficulty": "Intermediate", "answer": "Explain the feedback and context, how you listened and acted on it, and what changed as a result."},
+    {"question": "How do you decide what to work on when several tasks are urgent?", "category": "Behavioral", "difficulty": "Beginner", "answer": "Clarify impact and deadlines, communicate trade-offs with stakeholders, agree on priorities, and update them when circumstances change."},
+    {"question": "How would you test a feature that depends on a third-party service?", "category": "Testing", "difficulty": "Intermediate", "answer": "Test your logic with a controlled fake or mock, include failure and timeout cases, and keep a small number of integration checks for the real boundary."},
+    {"question": "How do you explain a technical trade-off to a non-technical teammate?", "category": "Communication", "difficulty": "Beginner", "answer": "Start from the user or business impact, compare the options in plain language, state uncertainty, and make the recommendation clear."},
+]
+
+QUIZ_QUESTIONS = [
+    {
+        "question": "Which approach gives binary search its O(log n) time complexity?",
+        "options": ["It checks every item once", "It halves the sorted search space each step", "It sorts the list before every check", "It uses two nested loops"],
+        "answer": 1,
+        "explanation": "Each comparison eliminates about half of the remaining sorted items."
+    },
+    {
+        "question": "Which HTTP method is most commonly used to retrieve a resource?",
+        "options": ["GET", "POST", "PATCH", "DELETE"],
+        "answer": 0,
+        "explanation": "GET is intended for retrieving a representation of a resource."
+    },
+    {
+        "question": "In Python, what does a generator primarily provide?",
+        "options": ["A sorted copy of a list", "Lazy values produced as needed", "Automatic type checking", "A database connection"],
+        "answer": 1,
+        "explanation": "Generators yield values on demand and can avoid storing an entire sequence in memory."
+    },
+    {
+        "question": "What is a strong way to structure a behavioral interview response?",
+        "options": ["STAR: Situation, Task, Action, Result", "List every tool you have used", "Start with a long personal history", "Give only the final result"],
+        "answer": 0,
+        "explanation": "STAR keeps the context brief and makes your own actions and outcome clear."
+    },
+    {
+        "question": "Why should important input validation also happen on the server?",
+        "options": ["Browsers cannot show errors", "Client-side checks can be bypassed", "It makes pages load faster", "It removes the need for tests"],
+        "answer": 1,
+        "explanation": "The server is the trusted boundary; client-side validation improves usability but cannot enforce rules on its own."
+    },
 ]
 
 
@@ -1206,6 +1271,50 @@ def studio():
                            title="AI Mock Interview Studio",
                            subtitle="Configure a focused, role-specific interview",
                            roles=list(QUESTIONS.keys()), difficulties=DIFFICULTIES)
+
+
+@app.route("/preview")
+@login_required
+def interview_preview():
+    connection = get_db()
+    preferences = connection.execute(
+        "SELECT * FROM user_preferences WHERE user_id = ?", (session["user_id"],)
+    ).fetchone()
+    connection.close()
+
+    role = preferences["target_role"] if preferences else None
+    if role not in QUESTIONS:
+        role = "Python Developer"
+    difficulty = preferences["difficulty"] if preferences else "Intermediate"
+    if difficulty not in DIFFICULTIES:
+        difficulty = "Intermediate"
+    sample_question = random.choice(QUESTIONS[role][difficulty])
+
+    return render_template(
+        "workspace.html",
+        name=session["name"],
+        active="preview",
+        title="Online Interview Preview",
+        subtitle="A visual demo of a practice call. No camera, microphone, or live interviewer is connected.",
+        preview_role=role,
+        preview_difficulty=difficulty,
+        preview_question=sample_question,
+        roles=list(QUESTIONS.keys()),
+        difficulties=DIFFICULTIES
+    )
+
+
+@app.route("/quiz")
+@login_required
+def interview_quiz():
+    return render_template(
+        "workspace.html",
+        name=session["name"],
+        active="quiz",
+        title="Interview Skills Quiz",
+        subtitle="Check a few fundamentals, then review the explanations.",
+        quiz_questions=QUIZ_QUESTIONS
+    )
 
 
 @app.route("/resume-lab", methods=["GET", "POST"])
@@ -1414,6 +1523,33 @@ def roadmap():
     return render_template("workspace.html", name=session["name"], active="roadmap",
                            title="Career Preparation Roadmap", subtitle="A realistic weekly plan built around consistent practice",
                            tasks=tasks)
+
+
+@app.route("/daily-tasks")
+@login_required
+def daily_tasks():
+    connection = get_db()
+    preferences = connection.execute(
+        "SELECT target_role FROM user_preferences WHERE user_id = ?",
+        (session["user_id"],)
+    ).fetchone()
+    connection.close()
+    role = preferences["target_role"] if preferences and preferences["target_role"] else "your target role"
+    tasks = [
+        {"title": "Review three core concepts", "detail": "Choose three fundamentals for {} and explain each in your own words.".format(role)},
+        {"title": "Practice one interview answer", "detail": "Answer today's challenge with a specific example and clear outcome."},
+        {"title": "Take the five-question quiz", "detail": "Check your fundamentals and read the explanations."},
+        {"title": "Speak one answer out loud", "detail": "Use the interview preview to rehearse a concise response."},
+    ]
+    return render_template(
+        "workspace.html",
+        name=session["name"],
+        active="daily-tasks",
+        title="Daily Practice Tasks",
+        subtitle="A small, practical checklist to build a steady interview-prep habit.",
+        tasks=tasks,
+        task_date=datetime.now().date().isoformat()
+    )
 
 
 @app.route("/challenge", methods=["GET", "POST"])
