@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 1000);
     }
 
-    const roadmapChecks = document.querySelectorAll(".task-row input");
+    const roadmapChecks = document.querySelectorAll("#roadmap-tasks .task-row input");
     if (roadmapChecks.length) {
         const savedTasks = JSON.parse(localStorage.getItem("interviewmate-roadmap") || "[]");
         roadmapChecks.forEach(function (checkbox, index) {
@@ -170,6 +170,75 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
     }
+
+    const dailyTasks = document.querySelector("#daily-tasks");
+    if (dailyTasks) {
+        const checks = Array.from(dailyTasks.querySelectorAll("[data-daily-task]"));
+        const progress = document.querySelector("#daily-task-progress");
+        const resetButton = document.querySelector("#reset-daily-tasks");
+        const storageKey = `interviewmate-daily-${dailyTasks.dataset.taskDate}`;
+        let completed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+        function updateDailyTasks() {
+            completed = checks.map(check => check.checked);
+            localStorage.setItem(storageKey, JSON.stringify(completed));
+            const count = completed.filter(Boolean).length;
+            if (progress) progress.textContent = `${count} of ${checks.length} complete`;
+        }
+
+        checks.forEach(function (check, index) {
+            check.checked = Boolean(completed[index]);
+            check.addEventListener("change", updateDailyTasks);
+        });
+        updateDailyTasks();
+        if (resetButton) {
+            resetButton.addEventListener("click", function () {
+                checks.forEach(check => { check.checked = false; });
+                updateDailyTasks();
+            });
+        }
+    }
+
+    const quizForm = document.querySelector("#interview-quiz");
+    const quizScore = document.querySelector("#quiz-score");
+    const quizReset = document.querySelector("#quiz-reset");
+    if (quizForm && quizScore) {
+        const quizQuestions = Array.from(quizForm.querySelectorAll(".quiz-question"));
+        quizForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            let correct = 0;
+            quizQuestions.forEach(function (question) {
+                const selected = question.querySelector("input:checked");
+                const feedback = question.querySelector(".quiz-feedback");
+                const isCorrect = selected && Number(selected.value) === Number(question.dataset.answer);
+                question.classList.toggle("quiz-correct", Boolean(isCorrect));
+                question.classList.toggle("quiz-incorrect", !isCorrect);
+                if (isCorrect) correct += 1;
+                feedback.textContent = `${selected ? (isCorrect ? "Correct. " : "Not quite. ") : "No answer selected. "} ${question.dataset.explanation}`;
+            });
+            quizScore.textContent = `Score: ${correct} / ${quizQuestions.length}`;
+        });
+        if (quizReset) {
+            quizReset.addEventListener("click", function () {
+                quizForm.reset();
+                quizQuestions.forEach(function (question) {
+                    question.classList.remove("quiz-correct", "quiz-incorrect");
+                    question.querySelector(".quiz-feedback").textContent = "";
+                });
+                quizScore.textContent = "";
+            });
+        }
+    }
+
+    document.querySelectorAll("[data-demo-toggle]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const isEnabled = button.getAttribute("aria-pressed") !== "true";
+            button.setAttribute("aria-pressed", String(isEnabled));
+            const control = button.textContent.trim().split(" ")[0];
+            const setting = control === "Mic" ? "Mic" : "Camera";
+            button.textContent = `${setting} ${isEnabled ? (setting === "Mic" ? "on" : "on") : (setting === "Mic" ? "muted" : "off")} (demo)`;
+        });
+    });
 
     const speakButton = document.querySelector("#speak-question");
     const voiceStatus = document.querySelector("#voice-status");
