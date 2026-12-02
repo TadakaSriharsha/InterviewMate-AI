@@ -741,42 +741,47 @@ def dashboard():
     connection = get_db()
 
     history = connection.execute(
-        """SELECT * FROM interviews
-           WHERE user_id = ?
-           ORDER BY id DESC LIMIT 5""",
+        """SELECT * FROM interview_sessions
+           WHERE user_id = ? AND role != 'Daily Challenge'
+           ORDER BY completed_at DESC, id DESC LIMIT 5""",
         (session["user_id"],)
     ).fetchall()
 
     stats = connection.execute(
         """SELECT
-               COUNT(*) AS answer_count,
+               COUNT(*) AS interview_count,
                ROUND(AVG(score), 1) AS average_score,
-               MAX(score) AS best_score
-           FROM interviews
-           WHERE user_id = ?""",
+               MAX(score) AS best_score,
+               SUM(question_count) AS answer_count,
+               SUM(duration_seconds) AS tracked_seconds,
+               COUNT(duration_seconds) AS tracked_session_count
+           FROM interview_sessions
+           WHERE user_id = ? AND role != 'Daily Challenge'""",
         (session["user_id"],)
     ).fetchone()
 
     weekly = connection.execute(
-        """SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS answers,
+        """SELECT substr(completed_at, 1, 10) AS day, COUNT(*) AS interviews,
                   ROUND(AVG(score), 1) AS score
-           FROM interviews
-           WHERE user_id = ? AND created_at >= datetime('now', '-7 days')
-           GROUP BY substr(created_at, 1, 10)
+           FROM interview_sessions
+           WHERE user_id = ? AND role != 'Daily Challenge'
+             AND completed_at >= datetime('now', '-7 days')
+           GROUP BY substr(completed_at, 1, 10)
            ORDER BY day""",
         (session["user_id"],)
     ).fetchall()
 
     role_counts = connection.execute(
         """SELECT role, COUNT(*) AS count, ROUND(AVG(score), 1) AS avg_score
-           FROM interviews WHERE user_id = ?
+           FROM interview_sessions
+           WHERE user_id = ? AND role != 'Daily Challenge'
            GROUP BY role ORDER BY count DESC LIMIT 3""",
         (session["user_id"],)
     ).fetchall()
 
     practice_days = connection.execute(
-        """SELECT DISTINCT substr(created_at, 1, 10) AS day
-           FROM interviews WHERE user_id = ?
+        """SELECT DISTINCT substr(completed_at, 1, 10) AS day
+           FROM interview_sessions WHERE user_id = ?
            ORDER BY day DESC""",
         (session["user_id"],)
     ).fetchall()
@@ -789,8 +794,23 @@ def dashboard():
 
     answer_count = stats["answer_count"] or 0
     average_score = stats["average_score"] or 0
-    practice_hours = round(answer_count * 3 / 60, 1)
-    interview_count = max(1, (answer_count + 4) // 5) if answer_count else 0
+    tracked_seconds = stats["tracked_seconds"] or 0
+    tracked_session_count = stats["tracked_session_count"] or 0
+    if tracked_session_count:
+        total_minutes = tracked_seconds // 60
+        practice_time = (
+            "{}h {}m".format(total_minutes // 60, total_minutes % 60)
+            if total_minutes >= 60 else "{} min".format(total_minutes)
+        )
+    else:
+        practice_time = "—"
+    practice_time_note = (
+        "Tracked during completed interviews"
+        if tracked_session_count == stats["interview_count"]
+        else "Older session durations were not recorded"
+    )
+    if not tracked_session_count:
+        practice_time_note = "Timing starts with your next completed interview"
     xp = answer_count * 20 + int((average_score or 0) * 2)
     streak = 0
     streak_cursor = datetime.now().date()
@@ -808,8 +828,9 @@ def dashboard():
         difficulties=DIFFICULTIES,
         history=history,
         stats=stats,
-        interview_count=interview_count,
-        practice_hours=practice_hours,
+        interview_count=stats["interview_count"] or 0,
+        practice_time=practice_time,
+        practice_time_note=practice_time_note,
         streak=streak,
         xp=xp,
         level=(xp // 500) + 1,
@@ -1127,29 +1148,58 @@ def result():
 
     overall_score = round(sum(scores) / len(scores))
 
-    connection = get_db()
+    started_at_text = session.get("started_at")
+    started_at = None
+    duration_seconds = None
+    if started_at_text:
+        try:
+            started_at = datetime.fromisoformat(started_at_text)
+            duration_seconds = max(
+                0, int((datetime.now() - started_at).total_seconds())
+            )
+        except (TypeError, ValueError):
+            app.logger.warning("Could not parse the active interview start time.")
 
-    for question, answer, score, feedback in zip(
-        questions, answers, scores, feedback_list
-    ):
-        connection.execute(
-            """INSERT INTO interviews
-               (user_id, role, difficulty, question, answer, score, feedback)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    connection = get_db()
+    try:
+        cursor = connection.execute(
+            """INSERT INTO interview_sessions
+               (user_id, role, difficulty, question_count, score, started_at,
+                completed_at, duration_seconds)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
-                session["user_id"], role, difficulty, question,
-                answer, score, feedback
+                session["user_id"], role, difficulty, len(questions),
+                overall_score,
+                started_at.isoformat(timespec="seconds") if started_at else None,
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                duration_seconds
             )
         )
-
-    connection.commit()
-    connection.close()
+        interview_session_id = cursor.lastrowid
+        for question, answer, score, feedback in zip(
+            questions, answers, scores, feedback_list
+        ):
+            connection.execute(
+                """INSERT INTO interviews
+                   (user_id, role, difficulty, question, answer, score, feedback,
+                    session_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    session["user_id"], role, difficulty, question,
+                    answer, score, feedback, interview_session_id
+                )
+            )
+        connection.commit()
+    finally:
+        connection.close()
 
     session.pop("role", None)
     session.pop("difficulty", None)
     session.pop("interview_questions", None)
     session.pop("question_index", None)
     session.pop("answers", None)
+    session.pop("started_at", None)
+    session.pop("answer_time", None)
 
     return render_template(
         "result.html",
@@ -1227,13 +1277,28 @@ QUIZ_QUESTIONS = [
 @login_required
 def history_page():
     connection = get_db()
-    history = connection.execute(
-        "SELECT * FROM interviews WHERE user_id = ? ORDER BY id DESC",
+    sessions = connection.execute(
+        """SELECT * FROM interview_sessions
+           WHERE user_id = ? ORDER BY completed_at DESC, id DESC""",
         (session["user_id"],)
     ).fetchall()
+    history = [dict(item, answers=[]) for item in sessions]
+    sessions_by_id = {item["id"]: item for item in history}
+    if sessions_by_id:
+        answers = connection.execute(
+            """SELECT session_id, question, answer, score, feedback, created_at
+               FROM interviews
+               WHERE user_id = ? AND session_id IS NOT NULL
+               ORDER BY id""",
+            (session["user_id"],)
+        ).fetchall()
+        for answer in answers:
+            session_item = sessions_by_id.get(answer["session_id"])
+            if session_item is not None:
+                session_item["answers"].append(dict(answer))
     connection.close()
     return render_template("workspace.html", name=session["name"], active="history",
-                           title="Interview History", subtitle="Review sessions and track your progress",
+                           title="Interview History", subtitle="Review completed sessions and individual answer feedback",
                            history=history)
 
 
@@ -1580,12 +1645,25 @@ def challenge():
                 connection.rollback()
                 flash("You have already completed today's challenge.")
             else:
+                session_cursor = connection.execute(
+                    """INSERT INTO interview_sessions
+                       (user_id, role, difficulty, question_count, score,
+                        completed_at)
+                       VALUES (?, ?, ?, 1, ?, ?)""",
+                    (
+                        session["user_id"], "Daily Challenge",
+                        question["difficulty"], score,
+                        now.strftime("%Y-%m-%d %H:%M:%S")
+                    )
+                )
                 cursor = connection.execute(
                     """INSERT INTO interviews
-                       (user_id, role, difficulty, question, answer, score, feedback)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                       (user_id, role, difficulty, question, answer, score,
+                        feedback, session_id)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                     (session["user_id"], "Daily Challenge", question["difficulty"],
-                     question["question"], answer, score, feedback)
+                     question["question"], answer, score, feedback,
+                     session_cursor.lastrowid)
                 )
                 connection.execute(
                     """INSERT INTO daily_challenges (user_id, challenge_date, interview_id)
