@@ -1747,7 +1747,8 @@ def history_page():
     sessions_by_id = {item["id"]: item for item in history}
     if sessions_by_id:
         answers = connection.execute(
-            """SELECT session_id, question, answer, score, feedback, created_at
+            """SELECT session_id, question, answer, score, feedback, created_at,
+                      evaluation_json
                FROM interviews
                WHERE user_id = ? AND session_id IS NOT NULL
                ORDER BY id""",
@@ -1756,7 +1757,19 @@ def history_page():
         for answer in answers:
             session_item = sessions_by_id.get(answer["session_id"])
             if session_item is not None:
-                session_item["answers"].append(dict(answer))
+                answer_item = dict(answer)
+                try:
+                    answer_item["evaluation"] = (
+                        json.loads(answer["evaluation_json"])
+                        if answer["evaluation_json"] else None
+                    )
+                except (TypeError, ValueError):
+                    app.logger.warning(
+                        "Could not read saved evaluation for interview answer %s.",
+                        answer["session_id"]
+                    )
+                    answer_item["evaluation"] = None
+                session_item["answers"].append(answer_item)
     connection.close()
     return render_template("workspace.html", name=session["name"], active="history",
                            title="Interview History", subtitle="Review completed sessions and individual answer feedback",
