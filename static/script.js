@@ -1,4 +1,23 @@
 document.addEventListener("DOMContentLoaded", function () {
+    const landingPage = document.querySelector(".landing");
+    const revealElements = landingPage ? landingPage.querySelectorAll("[data-reveal]") : [];
+    if (landingPage && revealElements.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        landingPage.classList.add("motion-ready");
+        if ("IntersectionObserver" in window) {
+            const revealObserver = new IntersectionObserver(function (entries, observer) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("is-visible");
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {threshold: 0.14, rootMargin: "0px 0px -24px 0px"});
+            revealElements.forEach(element => revealObserver.observe(element));
+        } else {
+            revealElements.forEach(element => element.classList.add("is-visible"));
+        }
+    }
+
     document.querySelectorAll(".save-question").forEach(function (button) {
         button.addEventListener("click", async function () {
             const form = new URLSearchParams({
