@@ -379,8 +379,243 @@ QUESTIONS = {
     }
 }
 
+QUESTIONS.update({
+    "Full Stack Developer": {
+        "Beginner": [
+            "How does a browser request travel from a user action to a database response?",
+            "What is the difference between authentication and authorization?",
+            "How would you validate form data in both the browser and the server?",
+            "What is a REST API, and how does a frontend typically use one?",
+            "How do relational tables and foreign keys help organize application data?",
+        ],
+        "Intermediate": [
+            "How would you design a feature that updates data and reflects the result immediately in the UI?",
+            "How do you handle API errors and loading states in a frontend application?",
+            "How would you investigate and improve a slow page backed by a database query?",
+            "What tests would you write for a feature spanning a form, API, and database?",
+            "How would you manage authentication state safely across a web application?",
+        ],
+        "Advanced": [
+            "How would you design a full-stack application to remain reliable during a downstream service outage?",
+            "How would you evolve an API and database schema without breaking active clients?",
+            "What consistency and caching trade-offs matter when a user edits data from multiple devices?",
+            "How would you protect a full-stack application against common injection and cross-site request attacks?",
+            "How would you diagnose a production latency issue across browser, API, and database layers?",
+        ],
+    },
+    "Frontend Developer": {
+        "Beginner": [
+            "What is the DOM, and how does JavaScript interact with it?",
+            "When would you use CSS Flexbox instead of CSS Grid?",
+            "What makes an HTML form accessible to keyboard and screen-reader users?",
+            "How do let, const, and var differ in JavaScript?",
+            "What happens when a browser loads a web page?",
+        ],
+        "Intermediate": [
+            "How would you organize state in a frontend application with several related views?",
+            "How do you prevent a slow API request from leaving a page in an unclear state?",
+            "What steps would you take to improve the performance of a page with large images?",
+            "How would you test an interactive component and its accessibility?",
+            "How do you avoid unnecessary rendering in a component-based application?",
+        ],
+        "Advanced": [
+            "What trade-offs would you consider between server-side rendering and client-side rendering?",
+            "How would you prevent stale responses from overwriting newer frontend state?",
+            "How would you migrate a large application to a shared design system safely?",
+            "Which real-user metrics would you use to investigate a frontend performance regression?",
+            "How would you build a resilient user experience for unreliable network conditions?",
+        ],
+    },
+    "Backend Developer": {
+        "Beginner": [
+            "What is the difference between an HTTP request and an HTTP response?",
+            "How do GET and POST requests differ in typical API usage?",
+            "What is a database index, and when might it be useful?",
+            "Why should a server validate data received from a client?",
+            "How should an API respond when a requested resource does not exist?",
+        ],
+        "Intermediate": [
+            "How do database transactions help keep related updates consistent?",
+            "How would you make a payment or order endpoint safe to retry?",
+            "What should you consider when adding caching to a frequently used endpoint?",
+            "How would you investigate a slow SQL query in a production service?",
+            "When would asynchronous processing be preferable to handling work in a request?",
+        ],
+        "Advanced": [
+            "How would you scale a stateless API when request volume increases significantly?",
+            "How would you preserve data consistency across services that communicate asynchronously?",
+            "How should a service degrade when one of its dependencies is unavailable?",
+            "How would you roll out a database migration with no planned downtime?",
+            "What signals would you use to identify saturation in a backend service?",
+        ],
+    },
+    "AI & ML Engineer": {
+        "Beginner": [
+            "How do supervised and unsupervised learning differ?",
+            "What is overfitting, and how can a model's generalization be improved?",
+            "Why should data be split into training and evaluation sets?",
+            "What is the difference between classification and regression?",
+            "How do precision and recall describe a classifier's performance?",
+        ],
+        "Intermediate": [
+            "How can data leakage occur, and how would you detect it?",
+            "How would you handle a strongly imbalanced classification dataset?",
+            "What steps belong in a reproducible machine-learning training pipeline?",
+            "How would you choose evaluation metrics for a model used to rank results?",
+            "What should be monitored after deploying a model into production?",
+        ],
+        "Advanced": [
+            "How would you detect and respond to data or concept drift in a deployed model?",
+            "How would you assess fairness when model errors affect user groups differently?",
+            "What trade-offs would you consider when serving a large model under a latency target?",
+            "How would you design an evaluation strategy for a generative AI feature?",
+            "How would you make machine-learning experiments reproducible across teams?",
+        ],
+    },
+    "Data Analyst": {
+        "Beginner": [
+            "How does a SQL JOIN combine rows from related tables?",
+            "When can the median describe a dataset better than the mean?",
+            "How do NULL values affect common SQL aggregate functions?",
+            "What chart would you choose to compare values across categories, and why?",
+            "How would you check whether a dataset contains duplicate records?",
+        ],
+        "Intermediate": [
+            "How would you define a retention metric for a product with weekly active users?",
+            "How do you communicate uncertainty when presenting a measured trend?",
+            "How would you investigate a sudden change in a dashboard metric?",
+            "What checks would you run before using a new data source in a report?",
+            "How would you use cohort analysis to compare user behavior over time?",
+        ],
+        "Advanced": [
+            "How would you design an experiment to measure the impact of a product change?",
+            "What assumptions are needed before interpreting an observational relationship as causal?",
+            "How would you detect and quantify quality issues in a large analytical dataset?",
+            "How would you present conflicting evidence to stakeholders making a high-impact decision?",
+            "How would you make a recurring analytics pipeline reliable and auditable?",
+        ],
+    },
+    "Software Engineer": {
+        "Beginner": [
+            "What is the difference between a unit test and an integration test?",
+            "How does version control help a team collaborate on code?",
+            "What is time complexity, and how would you describe a linear search?",
+            "How do you approach debugging a program that produces an unexpected result?",
+            "What makes a function easier to reuse and test?",
+        ],
+        "Intermediate": [
+            "How would you break a large feature into testable implementation steps?",
+            "What trade-offs do you consider when choosing between a list and a hash map?",
+            "How do code reviews improve reliability without slowing a team unnecessarily?",
+            "How would you refactor duplicated logic while preserving existing behavior?",
+            "What techniques help find a concurrency bug that appears intermittently?",
+        ],
+        "Advanced": [
+            "How would you evolve a widely used service while maintaining backward compatibility?",
+            "How do you decide whether to optimize a system or accept its current performance?",
+            "How would you design observability for a distributed application?",
+            "What process would you use to reduce technical debt in a critical production area?",
+            "How would you lead a safe response to a high-impact production incident?",
+        ],
+    },
+    "HR Interview": {
+        "Beginner": [
+            "How would you introduce yourself and connect your experience to this role?",
+            "What interests you about this position and organization?",
+            "What strengths would you bring to a team?",
+            "Tell me about a project or responsibility you are proud of.",
+            "How do you usually learn a new skill?",
+        ],
+        "Intermediate": [
+            "Tell me about a disagreement with a teammate and how you worked through it.",
+            "Describe a time you had to prioritize several competing deadlines.",
+            "Tell me about a mistake you made and what you changed afterward.",
+            "How have you helped make a team more inclusive or collaborative?",
+            "Describe a time you received feedback that was difficult to hear.",
+        ],
+        "Advanced": [
+            "Tell me about a time you had to make a difficult decision with incomplete information.",
+            "How would you address an ethical concern that conflicts with a delivery target?",
+            "Describe how you handled resistance while leading a change in a team.",
+            "How do you support a colleague whose performance is affected by unclear expectations?",
+            "Tell me about a situation where you balanced team needs with an individual concern.",
+        ],
+    },
+    "Technical Interview": {
+        "Beginner": [
+            "How would you explain the time complexity of a loop over an array?",
+            "When would you use a set instead of a list?",
+            "How do you test a function that handles both valid and invalid input?",
+            "What is the difference between an array and a linked list?",
+            "How would you debug a failing test that passes on your machine?",
+        ],
+        "Intermediate": [
+            "How would you choose a data structure for fast lookups and ordered results?",
+            "How would you design and validate an API for creating a user account?",
+            "What are the trade-offs between a database index and an additional write cost?",
+            "How would you prevent two concurrent requests from updating the same resource incorrectly?",
+            "How would you explain the time and space complexity of your solution to a problem?",
+        ],
+        "Advanced": [
+            "How would you design a rate-limited service that remains available across regions?",
+            "How would you investigate a concurrency issue that only appears under production load?",
+            "How would you choose consistency guarantees for a distributed data store?",
+            "How would you optimize a latency-sensitive algorithm without making it difficult to maintain?",
+            "How would you test a system whose most important failures occur between services?",
+        ],
+    },
+    "Internship Interview": {
+        "Beginner": [
+            "What would you like to learn during an internship on this team?",
+            "Describe a class or personal project that taught you something important.",
+            "How do you approach a task when you do not know where to begin?",
+            "Tell me about a time you worked with others to complete a project.",
+            "How do you organize your time when several assignments are due?",
+        ],
+        "Intermediate": [
+            "Describe a project challenge you solved by asking for feedback or guidance.",
+            "How would you handle an internship task whose requirements are unclear?",
+            "Tell me about a time you had to learn a tool quickly to complete work.",
+            "How do you communicate progress when you expect to miss a deadline?",
+            "What would you do if a teammate disagreed with your proposed approach?",
+        ],
+        "Advanced": [
+            "How would you scope a project when the requested solution is larger than the internship timeline?",
+            "Describe how you would validate an unfamiliar technical approach before committing to it.",
+            "Tell me about a time you changed direction after discovering an assumption was wrong.",
+            "How would you contribute to a codebase whose conventions are new to you?",
+            "How would you demonstrate impact when your work depends on several other people?",
+        ],
+    },
+    "Fresher Interview": {
+        "Beginner": [
+            "How would you summarize your education and the skills most relevant to this role?",
+            "Tell me about a project where you applied a technical concept.",
+            "How do you stay organized when learning several subjects at once?",
+            "What do you do when you get stuck on a problem?",
+            "How would a classmate describe your contribution to a team project?",
+        ],
+        "Intermediate": [
+            "Describe a technical problem you solved and how you verified the result.",
+            "Tell me about a time your team had different opinions on a project decision.",
+            "How would you prioritize learning when joining a team with an unfamiliar stack?",
+            "What would you improve in a project you have already completed?",
+            "How do you respond when a deadline conflicts with your preferred level of polish?",
+        ],
+        "Advanced": [
+            "How would you approach a production issue when you have limited context and experience?",
+            "Describe a project trade-off you made and what you would reconsider now.",
+            "How would you decide when to investigate independently and when to ask for help?",
+            "How would you explain a technical limitation to a non-technical stakeholder?",
+            "What steps would you take to make your first contribution safe and reviewable?",
+        ],
+    },
+})
+
 DIFFICULTIES = ("Beginner", "Intermediate", "Advanced")
+QUESTION_COUNTS = (3, 5)
 QUESTIONS_PER_INTERVIEW = 5
+ROLES = tuple(role for role in QUESTIONS if role != "Web Developer")
 
 
 ROLE_KEYWORDS = {
