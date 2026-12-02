@@ -37,6 +37,35 @@ class InterviewSessionTests(unittest.TestCase):
         if os.path.exists(self.database_path):
             os.remove(self.database_path)
 
+    def test_saved_theme_is_rendered_across_authenticated_pages(self):
+        response = self.client.post(
+            "/settings",
+            data={
+                "target_role": "Software Developer",
+                "difficulty": "Intermediate",
+                "theme": "light",
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'<body class="app-shell light-mode">', response.data)
+        self.assertIn(b'<option value="light" selected>', response.data)
+
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'<body class="app-shell light-mode">', dashboard.data)
+
+        self.client.post(
+            "/settings",
+            data={
+                "target_role": "Software Developer",
+                "difficulty": "Intermediate",
+                "theme": "dark",
+            }
+        )
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'<body class="app-shell ">', dashboard.data)
+        self.assertNotIn(b"app-shell light-mode", dashboard.data)
+
     def test_completed_interview_records_actual_session_and_duration(self):
         with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": ""}):
             response = self.client.post(
