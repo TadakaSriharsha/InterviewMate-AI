@@ -792,6 +792,183 @@ def evaluate_answer(answer, role):
     return score, feedback, dimensions, strengths, weak_dimensions, suggestions
 
 
+AI_EVALUATION_DIMENSIONS = {
+    "technical_accuracy": "Technical accuracy",
+    "topic_understanding": "Topic understanding",
+    "problem_solving": "Problem-solving",
+    "communication_clarity": "Communication clarity",
+    "relevance": "Relevance",
+    "completeness": "Completeness",
+}
+AI_EVALUATION_WEIGHTS = {
+    "technical_accuracy": 0.25,
+    "topic_understanding": 0.20,
+    "problem_solving": 0.15,
+    "communication_clarity": 0.10,
+    "relevance": 0.15,
+    "completeness": 0.15,
+}
+
+
+def _fallback_answer_evaluation(answer, role):
+    score, feedback, dimensions, strengths, weak_dimensions, suggestions = evaluate_answer(
+        answer, role
+    )
+    return {
+        "score": score,
+        "feedback": feedback,
+        "dimensions": dimensions,
+        "strengths": strengths,
+        "improvement_areas": suggestions,
+        "missing_concepts": [],
+        "correct_explanation": "",
+        "stronger_answer": "",
+        "suggestions": suggestions,
+    }
+
+
+def _parse_ai_evaluations(content, expected_count):
+    try:
+        parsed = json.loads(content)
+    except (TypeError, ValueError) as error:
+        raise ValueError("The AI evaluation was not valid JSON.") from error
+
+    raw_evaluations = parsed.get("evaluations") if isinstance(parsed, dict) else None
+    if not isinstance(raw_evaluations, list) or len(raw_evaluations) != expected_count:
+        raise ValueError("The AI returned an incomplete evaluation.")
+
+    evaluations = []
+    for raw_evaluation in raw_evaluations:
+        if not isinstance(raw_evaluation, dict):
+            raise ValueError("The AI returned an invalid answer evaluation.")
+        raw_dimensions = raw_evaluation.get("dimensions")
+        if not isinstance(raw_dimensions, dict):
+            raise ValueError("The AI evaluation is missing dimension scores.")
+
+        dimensions = {}
+        for key, label in AI_EVALUATION_DIMENSIONS.items():
+            value = raw_dimensions.get(key)
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
+                raise ValueError("The AI returned an invalid dimension score.")
+            dimensions[label] = value
+
+        list_fields = (
+            "strengths", "improvement_areas", "missing_concepts", "suggestions"
+        )
+        text_fields = ("correct_explanation", "stronger_answer")
+        evaluation = {"dimensions": dimensions}
+        for field in list_fields:
+            values = raw_evaluation.get(field)
+            if (
+                not isinstance(values, list) or len(values) > 8
+                or any(not isinstance(value, str) or len(value) > 300 for value in values)
+            ):
+                raise ValueError("The AI returned invalid evaluation feedback.")
+            evaluation[field] = [value.strip() for value in values if value.strip()]
+        for field in text_fields:
+            value = raw_evaluation.get(field)
+            if not isinstance(value, str) or len(value) > 3000:
+                raise ValueError("The AI returned invalid evaluation guidance.")
+            evaluation[field] = value.strip()
+
+        score = round(sum(
+            dimensions[AI_EVALUATION_DIMENSIONS[key]] * weight
+            for key, weight in AI_EVALUATION_WEIGHTS.items()
+        ))
+        evaluation["score"] = score
+        evaluation["feedback"] = (
+            "AI feedback is based on the six-dimension interview evaluation rubric."
+        )
+        evaluations.append(evaluation)
+    return evaluations
+
+
+def evaluate_interview_answers(questions, answers, role, difficulty):
+    if len(questions) != len(answers):
+        raise ValueError("Each interview question must have one answer.")
+
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        return (
+            [_fallback_answer_evaluation(answer, role) for answer in answers],
+            "Text rubric",
+            "AI evaluation is not configured; these scores use the transparent text rubric.",
+        )
+
+    payload = json.dumps({
+        "model": os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini"),
+        "temperature": 0.1,
+        "max_tokens": min(4000, len(answers) * 700),
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are a fair, evidence-based interview evaluator. Evaluate "
+                    "each answer against its exact question, role, and difficulty. "
+                    "Do not reward length by itself, invent candidate experience, "
+                    "or infer personality. Score each dimension as an integer from "
+                    "0 to 100: technical_accuracy, topic_understanding, "
+                    "problem_solving, communication_clarity, relevance, completeness. "
+                    "Base every judgment on evidence in the answer and state key "
+                    "missing concepts. Return one JSON object with an evaluations "
+                    "array in the same order as the submitted answers. Each item must "
+                    "include dimensions, strengths, improvement_areas, "
+                    "missing_concepts, correct_explanation, stronger_answer, and "
+                    "suggestions. Keep feedback specific, concise, and professional."
+                )
+            },
+            {
+                "role": "user",
+                "content": json.dumps({
+                    "role": role,
+                    "difficulty": difficulty,
+                    "items": [
+                        {"question": question, "answer": answer}
+                        for question, answer in zip(questions, answers)
+                    ],
+                })
+            }
+        ]
+    }).encode("utf-8")
+    api_request = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=payload,
+        headers={
+            "Authorization": "Bearer {}".format(api_key),
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(api_request, timeout=40) as response:
+            response_data = json.loads(response.read().decode("utf-8"))
+        choices = response_data.get("choices", [])
+        content = (
+            choices[0].get("message", {}).get("content")
+            if choices else None
+        )
+        if not content:
+            raise ValueError("The AI returned an empty evaluation.")
+        return (
+            _parse_ai_evaluations(content, len(answers)),
+            "AI rubric",
+            "AI scores use a weighted rubric: technical accuracy 25%, topic understanding 20%, problem-solving 15%, communication 10%, relevance 15%, and completeness 15%.",
+        )
+    except urllib.error.HTTPError as error:
+        app.logger.warning("OpenAI answer evaluation returned HTTP %s.", error.code)
+        error.close()
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        app.logger.warning("AI answer evaluation is unavailable: %s", error)
+
+    return (
+        [_fallback_answer_evaluation(answer, role) for answer in answers],
+        "Text rubric fallback",
+        "The AI evaluator was unavailable, so this session uses the transparent text rubric.",
+    )
+
+
 def login_required(function):
     @wraps(function)
     def wrapper(*args, **kwargs):
@@ -1416,21 +1593,14 @@ def result():
     ):
         return redirect(url_for("dashboard"))
 
-    scores = []
-    feedback_list = []
-    dimension_scores = []
-    strength_lists = []
-    suggestion_lists = []
-
-    for answer in answers:
-        score, feedback, dimensions, strengths, weak_dimensions, suggestions = evaluate_answer(
-            answer, role
-        )
-        scores.append(score)
-        feedback_list.append(feedback)
-        dimension_scores.append(dimensions)
-        strength_lists.append(strengths)
-        suggestion_lists.append(suggestions)
+    evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
+        questions, answers, role, difficulty
+    )
+    scores = [item["score"] for item in evaluations]
+    feedback_list = [item["feedback"] for item in evaluations]
+    dimension_scores = [item["dimensions"] for item in evaluations]
+    strength_lists = [item["strengths"] for item in evaluations]
+    suggestion_lists = [item["suggestions"] for item in evaluations]
 
     overall_score = round(sum(scores) / len(scores))
 
@@ -1462,17 +1632,18 @@ def result():
             )
         )
         interview_session_id = cursor.lastrowid
-        for question, answer, score, feedback in zip(
-            questions, answers, scores, feedback_list
+        for question, answer, evaluation in zip(
+            questions, answers, evaluations
         ):
             connection.execute(
                 """INSERT INTO interviews
                    (user_id, role, difficulty, question, answer, score, feedback,
-                    session_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    session_id, evaluation_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     session["user_id"], role, difficulty, question,
-                    answer, score, feedback, interview_session_id
+                    answer, evaluation["score"], evaluation["feedback"],
+                    interview_session_id, json.dumps(evaluation)
                 )
             )
         connection.commit()
@@ -1499,7 +1670,10 @@ def result():
         scores=scores,
         dimension_scores=dimension_scores,
         strength_lists=strength_lists,
-        suggestion_lists=suggestion_lists
+        suggestion_lists=suggestion_lists,
+        evaluations=evaluations,
+        evaluation_source=evaluation_source,
+        evaluation_note=evaluation_note
     )
 
 
