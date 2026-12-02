@@ -7,7 +7,7 @@
     <title>InterviewMate AI · Your personal interview coach</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="landing">
+<body class="landing {{ theme_class }}">
     {% set start_url = url_for('dashboard') if session.get('user_id') else url_for('register') %}
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="lp-header">

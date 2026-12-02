@@ -18,12 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
-    const savedTheme = localStorage.getItem("interviewmate-theme");
-    if (savedTheme === "light") document.body.classList.add("light-mode");
     const themeSelect = document.querySelector('select[name="theme"]');
     if (themeSelect) {
         themeSelect.addEventListener("change", function () {
-            localStorage.setItem("interviewmate-theme", themeSelect.value);
             document.body.classList.toggle("light-mode", themeSelect.value === "light");
         });
     }

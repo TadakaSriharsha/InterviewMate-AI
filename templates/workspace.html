@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
-<body class="app-shell">
+<body class="app-shell {{ theme_class }}">
     <aside class="sidebar">
         <a class="brand" href="/dashboard"><span class="brand-mark">IM</span><span>InterviewMate <b>AI</b></span></a>
         <nav class="side-nav">

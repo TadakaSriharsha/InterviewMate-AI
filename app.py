@@ -35,6 +35,24 @@ app.config["SESSION_COOKIE_SECURE"] = (
 OTP_EXPIRY_MINUTES = 10
 
 
+@app.context_processor
+def inject_theme_class():
+    user_id = session.get("user_id")
+    if not user_id:
+        return {"theme_class": ""}
+
+    connection = get_db()
+    preferences = connection.execute(
+        "SELECT theme FROM user_preferences WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    connection.close()
+    return {
+        "theme_class": (
+            "light-mode" if preferences and preferences["theme"] == "light" else ""
+        )
+    }
+
+
 def generate_otp():
     return str(random.randint(100000, 999999))
 
