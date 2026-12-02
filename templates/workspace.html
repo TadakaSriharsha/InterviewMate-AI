@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
-<body class="app-shell">
+<body class="app-shell {{ theme_class }}">
     <aside class="sidebar">
         <a class="brand" href="/dashboard"><span class="brand-mark">IM</span><span>InterviewMate <b>AI</b></span></a>
         <nav class="side-nav">
@@ -54,7 +54,7 @@
             <div class="setup-grid">
                 <label>Interview category<select name="role">{% for role in roles %}<option>{{ role }}</option>{% endfor %}</select></label>
                 <label>Difficulty<select name="difficulty">{% for level in difficulties %}<option>{{ level }}</option>{% endfor %}</select></label>
-                <label>Question count<select disabled><option>5 questions per session</option></select></label>
+                <label>Question count<select name="question_count">{% for count in question_counts %}<option value="{{ count }}" {% if count == 5 %}selected{% endif %}>{{ count }} questions</option>{% endfor %}</select></label>
                 <label>Answer timer<select name="answer_time"><option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
             </div>
             <button type="submit">Start interview</button>
@@ -92,6 +92,7 @@
                     <form action="/interview" method="POST">
                         <input type="hidden" name="role" value="{{ preview_role }}">
                         <input type="hidden" name="difficulty" value="{{ preview_difficulty }}">
+                        <input type="hidden" name="question_count" value="5">
                         <input type="hidden" name="answer_time" value="120">
                         <button type="submit">Start a real text mock interview <span aria-hidden="true">→</span></button>
                     </form>
@@ -186,7 +187,7 @@
             {% endif %}
             {% if challenge_result %}<div class="challenge-result"><div class="score-ring" style="--score: {{ challenge_result.score }}"><strong>{{ challenge_result.score }}</strong><span>/100</span></div><p>{{ challenge_result.feedback }}</p>{% if challenge_result.suggestions %}<div class="improvement-box"><strong>Next steps</strong><ul>{% for suggestion in challenge_result.suggestions %}<li>{{ suggestion }}</li>{% endfor %}</ul></div>{% endif %}</div>{% endif %}</section>
         {% elif active == 'history' %}
-        <section class="history-table panel">{% if history %}<div class="history-actions"><a class="button" href="/history/export">Download CSV</a></div><div class="table-head"><span>Interview</span><span>Questions</span><span>Score</span><span>Date</span></div>{% for item in history %}<article class="history-session"><div class="table-row"><div><strong>{{ item.role }}</strong><small>{{ item.difficulty }}</small></div><span>{{ item.question_count }} questions</span><strong>{{ item.score }}/100</strong><small>{{ item.completed_at }}</small></div><details class="session-answer-list"><summary>Review {{ item.answers|length }} answers</summary>{% for answer in item.answers %}<article class="history-answer"><h3>{{ answer.question }}</h3><p><strong>Your answer</strong></p><p>{{ answer.answer }}</p><p><strong>{{ answer.score }}/100 · Feedback</strong></p><p>{{ answer.feedback }}</p></article>{% endfor %}</details></article>{% endfor %}{% else %}<div class="empty-state"><h2>No interview sessions yet</h2><p>Complete your first mock interview to start your progress history.</p><a class="button" href="/studio">Start an interview</a></div>{% endif %}</section>
+        <section class="history-table panel">{% if history %}<div class="history-actions"><a class="button" href="/history/export">Download CSV</a></div><div class="table-head"><span>Interview</span><span>Questions</span><span>Score</span><span>Date</span></div>{% for item in history %}<article class="history-session"><div class="table-row"><div><strong>{{ item.role }}</strong><small>{{ item.difficulty }}</small></div><span>{{ item.question_count }} questions</span><strong>{{ item.score }}/100</strong><small>{{ item.completed_at }}</small></div><details class="session-answer-list"><summary>Review {{ item.answers|length }} answers</summary>{% for answer in item.answers %}<article class="history-answer"><h3>{{ answer.question }}</h3><p><strong>Your answer</strong></p><p>{{ answer.answer }}</p><p><strong>{{ answer.score }}/100 · Feedback</strong></p><p>{{ answer.feedback }}</p>{% if answer.evaluation %}{% if answer.evaluation.strengths %}<p><strong>Strengths</strong> · {{ answer.evaluation.strengths|join(", ") }}</p>{% endif %}{% if answer.evaluation.improvement_areas %}<p><strong>Areas to improve</strong> · {{ answer.evaluation.improvement_areas|join(", ") }}</p>{% endif %}{% if answer.evaluation.missing_concepts %}<p><strong>Concepts to revisit</strong> · {{ answer.evaluation.missing_concepts|join(", ") }}</p>{% endif %}{% if answer.evaluation.correct_explanation %}<p><strong>Core concepts</strong></p><p>{{ answer.evaluation.correct_explanation }}</p>{% endif %}{% if answer.evaluation.stronger_answer %}<p><strong>Stronger answer example</strong></p><p>{{ answer.evaluation.stronger_answer }}</p>{% endif %}{% endif %}</article>{% endfor %}</details></article>{% endfor %}{% else %}<div class="empty-state"><h2>No interview sessions yet</h2><p>Complete your first mock interview to start your progress history.</p><a class="button" href="/studio">Start an interview</a></div>{% endif %}</section>
         {% elif active == 'settings' %}
         <form method="POST" class="panel settings-form"><div class="setup-grid"><label>Target career role<input name="target_role" value="{{ preferences.target_role if preferences else '' }}" placeholder="e.g. Software Developer"></label><label>Difficulty preference<select name="difficulty">{% for level in difficulties %}<option {% if preferences and preferences.difficulty == level %}selected{% endif %}>{{ level }}</option>{% endfor %}</select></label><label>Theme<select name="theme"><option value="dark" {% if preferences and preferences.theme == 'dark' %}selected{% endif %}>Dark</option><option value="light" {% if preferences and preferences.theme == 'light' %}selected{% endif %}>Light</option></select></label></div><button type="submit">Save preferences</button></form>
         {% endif %}

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
-<body>
+<body class="{{ theme_class }}">
 
 <div class="interview-container">
     <a href="/dashboard" class="back-link">← Dashboard</a>
@@ -71,6 +71,8 @@
             <p class="message">{{ message }}</p>
         {% endfor %}
     {% endwith %}
+
+    <p class="evaluation-disclosure">When AI evaluation is configured, your completed answers are sent to OpenAI from the server for feedback. Otherwise, a transparent text rubric is used.</p>
 
     <form action="/submit-answer" method="POST">
 

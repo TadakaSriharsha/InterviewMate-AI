@@ -65,6 +65,10 @@ def init_db():
         connection.execute(
             "ALTER TABLE interviews ADD COLUMN session_id INTEGER"
         )
+    if "evaluation_json" not in interview_columns:
+        connection.execute(
+            "ALTER TABLE interviews ADD COLUMN evaluation_json TEXT"
+        )
 
     legacy_sessions = connection.execute("""
         SELECT user_id, role, difficulty, created_at,

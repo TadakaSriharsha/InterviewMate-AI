@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -35,6 +36,35 @@ class InterviewSessionTests(unittest.TestCase):
         interviewmate.app.config.update(TESTING=False)
         if os.path.exists(self.database_path):
             os.remove(self.database_path)
+
+    def test_saved_theme_is_rendered_across_authenticated_pages(self):
+        response = self.client.post(
+            "/settings",
+            data={
+                "target_role": "Software Developer",
+                "difficulty": "Intermediate",
+                "theme": "light",
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'<body class="app-shell light-mode">', response.data)
+        self.assertIn(b'<option value="light" selected>', response.data)
+
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'<body class="app-shell light-mode">', dashboard.data)
+
+        self.client.post(
+            "/settings",
+            data={
+                "target_role": "Software Developer",
+                "difficulty": "Intermediate",
+                "theme": "dark",
+            }
+        )
+        dashboard = self.client.get("/dashboard")
+        self.assertIn(b'<body class="app-shell ">', dashboard.data)
+        self.assertNotIn(b"app-shell light-mode", dashboard.data)
 
     def test_completed_interview_records_actual_session_and_duration(self):
         with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": ""}):
@@ -83,6 +113,8 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertGreaterEqual(saved_session["duration_seconds"], 140)
         self.assertEqual(len(answer_rows), 5)
         self.assertTrue(all(row["session_id"] == saved_session["id"] for row in answer_rows))
+        saved_evaluation = json.loads(answer_rows[0]["evaluation_json"])
+        self.assertEqual(saved_evaluation["score"], answer_rows[0]["score"])
 
         dashboard = self.client.get("/dashboard")
         self.assertIn(b"1</strong><small>Completed mock sessions", dashboard.data)
@@ -148,6 +180,134 @@ class InterviewSessionTests(unittest.TestCase):
         history = self.client.get("/history")
         self.assertNotIn(b"Another User", dashboard.data)
         self.assertNotIn(b"Java Developer", history.data)
+
+    def test_interview_tracks_offer_curated_questions_and_configurable_count(self):
+        self.assertEqual(len(interviewmate.ROLES), 12)
+        for role in interviewmate.ROLES:
+            for difficulty in interviewmate.DIFFICULTIES:
+                self.assertGreaterEqual(
+                    len(interviewmate.QUESTIONS[role][difficulty]), 5
+                )
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": ""}):
+            response = self.client.post(
+                "/interview",
+                data={
+                    "role": "Full Stack Developer",
+                    "difficulty": "Advanced",
+                    "question_count": "3",
+                    "answer_time": "120",
+                },
+                follow_redirects=True
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Question 1 of 3", response.data)
+        with self.client.session_transaction() as browser_session:
+            self.assertEqual(len(browser_session["interview_questions"]), 3)
+
+    def test_voice_endpoint_accepts_an_ai_generated_active_question(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session["role"] = "Python Developer"
+            browser_session["difficulty"] = "Beginner"
+            browser_session["question_index"] = 0
+            browser_session["interview_questions"] = [
+                "How would you design a unique AI-generated interview question?"
+            ]
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate, "synthesize_question_audio", return_value=b"audio"
+            ):
+                response = self.client.post(
+                    "/api/question-audio",
+                    headers={"X-Requested-With": "XMLHttpRequest"}
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, b"audio")
+
+    def test_ai_answer_feedback_uses_weighted_scores_and_structured_guidance(self):
+        ai_item = {
+            "dimensions": {
+                "technical_accuracy": 100,
+                "topic_understanding": 80,
+                "problem_solving": 70,
+                "communication_clarity": 60,
+                "relevance": 50,
+                "completeness": 40,
+            },
+            "strengths": ["Clear separation of steps"],
+            "improvement_areas": ["Explain time complexity"],
+            "missing_concepts": ["Edge cases"],
+            "correct_explanation": "A hash map stores previously seen values for lookup.",
+            "stronger_answer": "I would use a hash map and explain its expected complexity.",
+            "suggestions": ["Include memory use."],
+        }
+        response_body = json.dumps({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({"evaluations": [ai_item]})
+                }
+            }]
+        }).encode()
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return response_body
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate.urllib.request, "urlopen", return_value=FakeResponse()
+            ):
+                evaluations, source, note = interviewmate.evaluate_interview_answers(
+                    ["How would you solve two sum?"], ["Use a map."],
+                    "Technical Interview", "Intermediate"
+                )
+
+        self.assertEqual(source, "AI rubric")
+        self.assertIn("technical accuracy 25%", note)
+        self.assertEqual(evaluations[0]["score"], 71)
+        self.assertEqual(evaluations[0]["dimensions"]["Technical accuracy"], 100)
+        self.assertEqual(evaluations[0]["missing_concepts"], ["Edge cases"])
+        self.assertTrue(evaluations[0]["stronger_answer"])
+
+    def test_invalid_ai_evaluation_is_explicitly_labeled_as_fallback(self):
+        response_body = json.dumps({
+            "choices": [{
+                "message": {"content": json.dumps({"evaluations": []})}
+            }]
+        }).encode()
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return response_body
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate.urllib.request, "urlopen", return_value=FakeResponse()
+            ):
+                evaluations, source, note = interviewmate.evaluate_interview_answers(
+                    ["Explain a test."], ["A test checks behavior."],
+                    "Software Engineer", "Beginner"
+                )
+
+        self.assertEqual(source, "Text rubric fallback")
+        self.assertIn("AI evaluator was unavailable", note)
+        self.assertEqual(len(evaluations), 1)
+        self.assertTrue(evaluations[0]["feedback"])
 
 
 if __name__ == "__main__":

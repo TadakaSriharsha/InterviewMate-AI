@@ -6,13 +6,14 @@
     <title>Practice Results · InterviewMate AI</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{{ theme_class }}">
 
 <div class="result-container">
 
     <p class="eyebrow">PRACTICE COMPLETE</p>
     <h1>Your interview results</h1>
     <p class="result-summary">{{ role }} <span aria-hidden="true">·</span> {{ difficulty }} level</p>
+    <p class="evaluation-note"><strong>{{ evaluation_source }}</strong> · {{ evaluation_note }}</p>
 
     <div class="score-card">
         <h2>{{ score }}/100</h2>
@@ -55,9 +56,43 @@
             <p class="feedback-points"><strong>Strengths:</strong> {{ strength_lists[loop.index0]|join(", ") }}</p>
             {% endif %}
 
+            {% if evaluations[loop.index0].improvement_areas %}
+            <div class="improvement-box">
+                <strong>Areas for improvement</strong>
+                <ul>
+                    {% for item in evaluations[loop.index0].improvement_areas %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if evaluations[loop.index0].missing_concepts %}
+            <div class="improvement-box">
+                <strong>Concepts to revisit</strong>
+                <ul>
+                    {% for item in evaluations[loop.index0].missing_concepts %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if evaluations[loop.index0].correct_explanation %}
+            <h4>Core concepts</h4>
+            <p>{{ evaluations[loop.index0].correct_explanation }}</p>
+            {% endif %}
+
+            {% if evaluations[loop.index0].stronger_answer %}
+            <div class="improvement-box">
+                <strong>Example of a stronger answer</strong>
+                <p>{{ evaluations[loop.index0].stronger_answer }}</p>
+            </div>
+            {% endif %}
+
             {% if suggestion_lists[loop.index0] %}
             <div class="improvement-box">
-                <strong>How to improve</strong>
+                <strong>Personalized next steps</strong>
                 <ul>
                     {% for suggestion in suggestion_lists[loop.index0] %}
                     <li>{{ suggestion }}</li>
