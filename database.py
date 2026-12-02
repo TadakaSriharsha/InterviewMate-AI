@@ -37,6 +37,21 @@ def init_db():
         )
     """)
 
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS interview_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            difficulty TEXT NOT NULL,
+            question_count INTEGER NOT NULL,
+            score INTEGER NOT NULL,
+            started_at TEXT,
+            completed_at TEXT NOT NULL,
+            duration_seconds INTEGER,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    """)
+
     interview_columns = {
         row["name"] for row in connection.execute(
             "PRAGMA table_info(interviews)"
@@ -45,6 +60,38 @@ def init_db():
     if "difficulty" not in interview_columns:
         connection.execute(
             "ALTER TABLE interviews ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'Beginner'"
+        )
+    if "session_id" not in interview_columns:
+        connection.execute(
+            "ALTER TABLE interviews ADD COLUMN session_id INTEGER"
+        )
+
+    legacy_sessions = connection.execute("""
+        SELECT user_id, role, difficulty, created_at,
+               COUNT(*) AS question_count, ROUND(AVG(score)) AS score
+        FROM interviews
+        WHERE session_id IS NULL AND created_at IS NOT NULL
+        GROUP BY user_id, role, difficulty, created_at
+        HAVING COUNT(*) BETWEEN 1 AND 5
+    """).fetchall()
+    for legacy in legacy_sessions:
+        cursor = connection.execute(
+            """INSERT INTO interview_sessions
+               (user_id, role, difficulty, question_count, score, completed_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (
+                legacy["user_id"], legacy["role"], legacy["difficulty"],
+                legacy["question_count"], legacy["score"], legacy["created_at"]
+            )
+        )
+        connection.execute(
+            """UPDATE interviews SET session_id = ?
+               WHERE user_id = ? AND role = ? AND difficulty = ?
+                 AND created_at = ? AND session_id IS NULL""",
+            (
+                cursor.lastrowid, legacy["user_id"], legacy["role"],
+                legacy["difficulty"], legacy["created_at"]
+            )
         )
 
     connection.execute("""
@@ -99,6 +146,15 @@ def init_db():
         FROM interviews
         WHERE role = 'Daily Challenge' AND date(created_at) IS NOT NULL
         GROUP BY user_id, date(created_at)
+    """)
+
+    connection.execute("""
+    CREATE INDEX IF NOT EXISTS idx_interview_sessions_user_completed
+    ON interview_sessions (user_id, completed_at DESC)
+    """)
+    connection.execute("""
+    CREATE INDEX IF NOT EXISTS idx_interviews_user_session
+    ON interviews (user_id, session_id)
     """)
 
     connection.commit()
