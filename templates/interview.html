@@ -72,6 +72,8 @@
         {% endfor %}
     {% endwith %}
 
+    <p class="evaluation-disclosure">When AI evaluation is configured, your completed answers are sent to OpenAI from the server for feedback. Otherwise, a transparent text rubric is used.</p>
+
     <form action="/submit-answer" method="POST">
 
         <label for="answer">Your answer</label>
