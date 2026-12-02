@@ -42,7 +42,7 @@
                     <a class="lp-secondary" href="#features">Explore features <span aria-hidden="true">↓</span></a>
                 </div>
                 <ul class="lp-highlights" aria-label="Available practice options">
-                    <li><span aria-hidden="true">✓</span> Python, web, and Java roles</li>
+                    <li><span aria-hidden="true">✓</span> 12 technical, behavioral, and early-career tracks</li>
                     <li><span aria-hidden="true">✓</span> Beginner to advanced</li>
                     <li><span aria-hidden="true">✓</span> Progress saved to your account</li>
                 </ul>
@@ -79,7 +79,7 @@
                 <article class="lp-step">
                     <span class="lp-step-number">01</span>
                     <h3>Choose your focus</h3>
-                    <p>Pick a supported developer role, difficulty, and answer timer for your mock interview.</p>
+                    <p>Choose an interview track, difficulty, question count, and answer timer.</p>
                 </article>
                 <article class="lp-step">
                     <span class="lp-step-number">02</span>
@@ -104,7 +104,7 @@
                 <a class="lp-feature-card" href="{{ url_for('studio') if session.get('user_id') else start_url }}">
                     <span class="lp-feature-icon">◉</span>
                     <h3>Mock interviews</h3>
-                    <p>Practice curated or AI-generated questions across Python, web, and Java developer tracks.</p>
+                    <p>Practice curated or AI-generated questions across 12 technical, behavioral, and early-career tracks.</p>
                     <span class="lp-card-link">Set up a session <b aria-hidden="true">↗</b></span>
                 </a>
                 <a class="lp-feature-card" href="{{ url_for('answer_studio') if session.get('user_id') else start_url }}">

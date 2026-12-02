@@ -149,6 +149,52 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertNotIn(b"Another User", dashboard.data)
         self.assertNotIn(b"Java Developer", history.data)
 
+    def test_interview_tracks_offer_curated_questions_and_configurable_count(self):
+        self.assertEqual(len(interviewmate.ROLES), 12)
+        for role in interviewmate.ROLES:
+            for difficulty in interviewmate.DIFFICULTIES:
+                self.assertGreaterEqual(
+                    len(interviewmate.QUESTIONS[role][difficulty]), 5
+                )
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": ""}):
+            response = self.client.post(
+                "/interview",
+                data={
+                    "role": "Full Stack Developer",
+                    "difficulty": "Advanced",
+                    "question_count": "3",
+                    "answer_time": "120",
+                },
+                follow_redirects=True
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Question 1 of 3", response.data)
+        with self.client.session_transaction() as browser_session:
+            self.assertEqual(len(browser_session["interview_questions"]), 3)
+
+    def test_voice_endpoint_accepts_an_ai_generated_active_question(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session["role"] = "Python Developer"
+            browser_session["difficulty"] = "Beginner"
+            browser_session["question_index"] = 0
+            browser_session["interview_questions"] = [
+                "How would you design a unique AI-generated interview question?"
+            ]
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate, "synthesize_question_audio", return_value=b"audio"
+            ):
+                response = self.client.post(
+                    "/api/question-audio",
+                    headers={"X-Requested-With": "XMLHttpRequest"}
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, b"audio")
+
 
 if __name__ == "__main__":
     unittest.main()
