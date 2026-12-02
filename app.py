@@ -187,8 +187,8 @@ def generate_interview_questions(role, difficulty, count):
             {
                 "role": "system",
                 "content": (
-                    "You are a professional technical interviewer. Generate only "
-                    "clear, role-relevant interview questions appropriate to the "
+                    "You are a professional interviewer. Generate only clear, "
+                    "role-relevant interview questions appropriate to the "
                     "requested difficulty. Return a JSON object with one key, "
                     '"questions", containing exactly the requested number of '
                     "distinct question strings. Do not include answers or markdown."
@@ -631,6 +631,46 @@ ROLE_KEYWORDS = {
         "java", "class", "object", "interface", "thread", "spring", "stream",
         "exception", "garbage", "jvm", "memory", "test", "api",
     ),
+    "Full Stack Developer": (
+        "frontend", "backend", "browser", "api", "database", "authentication",
+        "authorization", "validation", "transaction", "cache", "security",
+    ),
+    "Frontend Developer": (
+        "javascript", "html", "css", "dom", "browser", "accessibility",
+        "state", "render", "performance", "component", "network",
+    ),
+    "Backend Developer": (
+        "http", "api", "server", "database", "sql", "index", "transaction",
+        "cache", "queue", "consistency", "latency",
+    ),
+    "AI & ML Engineer": (
+        "model", "training", "data", "overfitting", "classification",
+        "regression", "precision", "recall", "drift", "evaluation", "fairness",
+    ),
+    "Data Analyst": (
+        "sql", "dataset", "metric", "cohort", "median", "mean", "experiment",
+        "data quality", "dashboard", "analysis", "uncertainty",
+    ),
+    "Software Engineer": (
+        "test", "debugging", "complexity", "function", "code review",
+        "refactor", "concurrency", "reliability", "observability", "incident",
+    ),
+    "HR Interview": (
+        "team", "feedback", "strength", "conflict", "decision", "deadline",
+        "collaborate", "leadership", "ethical", "learn",
+    ),
+    "Technical Interview": (
+        "algorithm", "complexity", "array", "data structure", "test", "api",
+        "database", "concurrency", "consistency", "latency",
+    ),
+    "Internship Interview": (
+        "project", "learn", "feedback", "team", "deadline", "guidance",
+        "requirements", "approach", "contribute", "validate",
+    ),
+    "Fresher Interview": (
+        "education", "project", "technical", "team", "learn", "debug",
+        "deadline", "approach", "stakeholder", "contribution",
+    ),
 }
 
 
@@ -1059,7 +1099,8 @@ def dashboard():
     return render_template(
         "dashboard.html",
         name=session["name"],
-        roles=QUESTIONS.keys(),
+        roles=ROLES,
+        question_counts=QUESTION_COUNTS,
         difficulties=DIFFICULTIES,
         history=history,
         stats=stats,
@@ -1148,6 +1189,9 @@ def interview():
         role = request.form.get("role")
         difficulty = request.form.get("difficulty")
         answer_time = request.form.get("answer_time", "120")
+        requested_question_count = request.form.get(
+            "question_count", str(QUESTIONS_PER_INTERVIEW)
+        )
 
         if role not in QUESTIONS:
             flash("Please select a valid job role.")
@@ -1155,6 +1199,15 @@ def interview():
 
         if difficulty not in DIFFICULTIES:
             flash("Please select a valid difficulty level.")
+            return redirect(url_for("dashboard"))
+
+        try:
+            requested_question_count = int(requested_question_count)
+        except (TypeError, ValueError):
+            flash("Please select a valid number of questions.")
+            return redirect(url_for("dashboard"))
+        if requested_question_count not in QUESTION_COUNTS:
+            flash("Please select a valid number of questions.")
             return redirect(url_for("dashboard"))
 
         try:
@@ -1179,7 +1232,7 @@ def interview():
             question for question in question_pool
             if question not in completed_questions
         ]
-        question_count = min(QUESTIONS_PER_INTERVIEW, len(question_pool))
+        question_count = min(requested_question_count, len(question_pool))
         if len(unseen_questions) >= question_count:
             interview_questions = random.sample(unseen_questions, question_count)
         else:
@@ -1251,6 +1304,7 @@ def interview():
         session["question_source"] = question_source
         session["question_index"] = 0
         session["answers"] = []
+        session["question_count"] = question_count
         session["answer_time"] = answer_time
         session["started_at"] = datetime.now().isoformat()
 
@@ -1305,9 +1359,6 @@ def question_audio():
         return jsonify(error="There is no active interview question to read."), 409
 
     question = questions[index]
-    if question not in QUESTIONS[role][difficulty]:
-        return jsonify(error="The current interview question is invalid."), 409
-
     try:
         audio = synthesize_question_audio(question)
     except urllib.error.HTTPError as error:
@@ -1432,6 +1483,7 @@ def result():
     session.pop("difficulty", None)
     session.pop("interview_questions", None)
     session.pop("question_index", None)
+    session.pop("question_count", None)
     session.pop("answers", None)
     session.pop("started_at", None)
     session.pop("answer_time", None)
@@ -1570,7 +1622,8 @@ def studio():
     return render_template("workspace.html", name=session["name"], active="studio",
                            title="AI Mock Interview Studio",
                            subtitle="Configure a focused, role-specific interview",
-                           roles=list(QUESTIONS.keys()), difficulties=DIFFICULTIES)
+                           roles=ROLES, difficulties=DIFFICULTIES,
+                           question_counts=QUESTION_COUNTS)
 
 
 @app.route("/preview")
@@ -1599,7 +1652,7 @@ def interview_preview():
         preview_role=role,
         preview_difficulty=difficulty,
         preview_question=sample_question,
-        roles=list(QUESTIONS.keys()),
+        roles=ROLES,
         difficulties=DIFFICULTIES
     )
 
