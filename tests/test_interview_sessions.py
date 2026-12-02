@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -194,6 +195,88 @@ class InterviewSessionTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, b"audio")
+
+    def test_ai_answer_feedback_uses_weighted_scores_and_structured_guidance(self):
+        ai_item = {
+            "dimensions": {
+                "technical_accuracy": 100,
+                "topic_understanding": 80,
+                "problem_solving": 70,
+                "communication_clarity": 60,
+                "relevance": 50,
+                "completeness": 40,
+            },
+            "strengths": ["Clear separation of steps"],
+            "improvement_areas": ["Explain time complexity"],
+            "missing_concepts": ["Edge cases"],
+            "correct_explanation": "A hash map stores previously seen values for lookup.",
+            "stronger_answer": "I would use a hash map and explain its expected complexity.",
+            "suggestions": ["Include memory use."],
+        }
+        response_body = json.dumps({
+            "choices": [{
+                "message": {
+                    "content": json.dumps({"evaluations": [ai_item]})
+                }
+            }]
+        }).encode()
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return response_body
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate.urllib.request, "urlopen", return_value=FakeResponse()
+            ):
+                evaluations, source, note = interviewmate.evaluate_interview_answers(
+                    ["How would you solve two sum?"], ["Use a map."],
+                    "Technical Interview", "Intermediate"
+                )
+
+        self.assertEqual(source, "AI rubric")
+        self.assertIn("technical accuracy 25%", note)
+        self.assertEqual(evaluations[0]["score"], 71)
+        self.assertEqual(evaluations[0]["dimensions"]["Technical accuracy"], 100)
+        self.assertEqual(evaluations[0]["missing_concepts"], ["Edge cases"])
+        self.assertTrue(evaluations[0]["stronger_answer"])
+
+    def test_invalid_ai_evaluation_is_explicitly_labeled_as_fallback(self):
+        response_body = json.dumps({
+            "choices": [{
+                "message": {"content": json.dumps({"evaluations": []})}
+            }]
+        }).encode()
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return response_body
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate.urllib.request, "urlopen", return_value=FakeResponse()
+            ):
+                evaluations, source, note = interviewmate.evaluate_interview_answers(
+                    ["Explain a test."], ["A test checks behavior."],
+                    "Software Engineer", "Beginner"
+                )
+
+        self.assertEqual(source, "Text rubric fallback")
+        self.assertIn("AI evaluator was unavailable", note)
+        self.assertEqual(len(evaluations), 1)
+        self.assertTrue(evaluations[0]["feedback"])
 
 
 if __name__ == "__main__":
