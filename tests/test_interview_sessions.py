@@ -84,6 +84,8 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertGreaterEqual(saved_session["duration_seconds"], 140)
         self.assertEqual(len(answer_rows), 5)
         self.assertTrue(all(row["session_id"] == saved_session["id"] for row in answer_rows))
+        saved_evaluation = json.loads(answer_rows[0]["evaluation_json"])
+        self.assertEqual(saved_evaluation["score"], answer_rows[0]["score"])
 
         dashboard = self.client.get("/dashboard")
         self.assertIn(b"1</strong><small>Completed mock sessions", dashboard.data)

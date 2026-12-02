@@ -867,7 +867,10 @@ def _parse_ai_evaluations(content, expected_count):
             evaluation[field] = [value.strip() for value in values if value.strip()]
         for field in text_fields:
             value = raw_evaluation.get(field)
-            if not isinstance(value, str) or len(value) > 3000:
+            if (
+                not isinstance(value, str) or not value.strip()
+                or len(value) > 3000
+            ):
                 raise ValueError("The AI returned invalid evaluation guidance.")
             evaluation[field] = value.strip()
 
@@ -944,11 +947,17 @@ def evaluate_interview_answers(questions, answers, role, difficulty):
     try:
         with urllib.request.urlopen(api_request, timeout=40) as response:
             response_data = json.loads(response.read().decode("utf-8"))
+        if not isinstance(response_data, dict):
+            raise ValueError("The AI returned an invalid response.")
         choices = response_data.get("choices", [])
-        content = (
-            choices[0].get("message", {}).get("content")
-            if choices else None
-        )
+        if not isinstance(choices, list):
+            raise ValueError("The AI returned an invalid response.")
+        if choices and not isinstance(choices[0], dict):
+            raise ValueError("The AI returned an invalid response.")
+        message = choices[0].get("message") if choices else None
+        if choices and not isinstance(message, dict):
+            raise ValueError("The AI returned an invalid response.")
+        content = message.get("content") if message else None
         if not content:
             raise ValueError("The AI returned an empty evaluation.")
         return (
