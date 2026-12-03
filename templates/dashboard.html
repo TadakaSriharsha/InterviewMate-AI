@@ -71,7 +71,7 @@
                     {% for day in weekly_days %}
                     <div class="weekly-day" role="listitem" aria-label="{{ day.date.strftime('%A, %B %d') }}: {% if day.interviews %}{{ day.score }} average score across {{ day.interviews }} interviews{% else %}no interviews{% endif %}">
                         <span class="weekly-day-score">{% if day.interviews %}{{ day.score }}{% else %}—{% endif %}</span>
-                        <div class="weekly-bar-track"><span class="weekly-bar" style="--score: {{ day.score }}"></span></div>
+                        <div class="weekly-bar-track"><span class="weekly-bar" style="--score: {{ day.score }}%"></span></div>
                         <strong>{{ day.label }}</strong>
                         <small>{{ day.interviews }} {{ "session" if day.interviews == 1 else "sessions" }}</small>
                     </div>
