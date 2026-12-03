@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db, init_db
 from functools import lru_cache, wraps
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 import os
 import random
@@ -1239,15 +1239,22 @@ def dashboard():
         (session["user_id"],)
     ).fetchone()
 
-    weekly = connection.execute(
-        """SELECT substr(completed_at, 1, 10) AS day, COUNT(*) AS interviews,
+    today = date.today()
+    current_week_start = today - timedelta(days=6)
+    previous_week_start = current_week_start - timedelta(days=7)
+    weekly_rows = connection.execute(
+        """SELECT date(completed_at) AS day, COUNT(*) AS interviews,
                   ROUND(AVG(score), 1) AS score
            FROM interview_sessions
            WHERE user_id = ? AND role != 'Daily Challenge'
-             AND completed_at >= datetime('now', '-7 days')
-           GROUP BY substr(completed_at, 1, 10)
+             AND date(completed_at) BETWEEN ? AND ?
+           GROUP BY date(completed_at)
            ORDER BY day""",
-        (session["user_id"],)
+        (
+            session["user_id"],
+            previous_week_start.isoformat(),
+            today.isoformat()
+        )
     ).fetchall()
 
     role_counts = connection.execute(
@@ -1297,8 +1304,56 @@ def dashboard():
     while streak_cursor.strftime("%Y-%m-%d") in active_days:
         streak += 1
         streak_cursor -= timedelta(days=1)
-    weekly_labels = [row["day"][-5:] for row in weekly]
-    weekly_values = [row["score"] or 0 for row in weekly]
+    weekly_by_day = {row["day"]: row for row in weekly_rows}
+    weekly_days = []
+    for day_offset in range(14):
+        day = previous_week_start + timedelta(days=day_offset)
+        row = weekly_by_day.get(day.isoformat())
+        weekly_days.append({
+            "date": day,
+            "label": day.strftime("%a"),
+            "interviews": row["interviews"] if row else 0,
+            "score": row["score"] or 0 if row else 0,
+            "is_current_week": day >= current_week_start
+        })
+
+    current_week = [
+        item for item in weekly_days if item["is_current_week"]
+    ]
+    previous_week = [
+        item for item in weekly_days if not item["is_current_week"]
+    ]
+    weekly_interview_count = sum(item["interviews"] for item in current_week)
+    weekly_score_total = sum(
+        item["score"] * item["interviews"] for item in current_week
+    )
+    weekly_average_score = (
+        round(weekly_score_total / weekly_interview_count)
+        if weekly_interview_count else 0
+    )
+    previous_interview_count = sum(
+        item["interviews"] for item in previous_week
+    )
+    previous_score_total = sum(
+        item["score"] * item["interviews"] for item in previous_week
+    )
+    if weekly_interview_count and previous_interview_count:
+        score_change = round(
+            weekly_score_total / weekly_interview_count
+            - previous_score_total / previous_interview_count
+        )
+        if score_change > 0:
+            weekly_comparison = "Up {} points vs last week".format(score_change)
+        elif score_change < 0:
+            weekly_comparison = "Down {} points vs last week".format(
+                abs(score_change)
+            )
+        else:
+            weekly_comparison = "No change vs last week"
+    elif weekly_interview_count:
+        weekly_comparison = "No previous week to compare"
+    else:
+        weekly_comparison = "No sessions this week yet"
 
     return render_template(
         "dashboard.html",
@@ -1314,8 +1369,10 @@ def dashboard():
         streak=streak,
         xp=xp,
         level=(xp // 500) + 1,
-        weekly_labels=json.dumps(weekly_labels),
-        weekly_values=json.dumps(weekly_values),
+        weekly_days=weekly_days[7:],
+        weekly_interview_count=weekly_interview_count,
+        weekly_average_score=weekly_average_score,
+        weekly_comparison=weekly_comparison,
         role_counts=role_counts,
         preferences=preferences
     )

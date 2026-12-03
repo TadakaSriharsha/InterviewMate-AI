@@ -181,6 +181,31 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertNotIn(b"Another User", dashboard.data)
         self.assertNotIn(b"Java Developer", history.data)
 
+    def test_dashboard_shows_seven_day_score_analytics_and_weekly_comparison(self):
+        today = datetime.now().date()
+        connection = database.get_db()
+        for days_ago, score in ((1, 80), (0, 90), (8, 60)):
+            connection.execute(
+                """INSERT INTO interview_sessions
+                   (user_id, role, difficulty, question_count, score, completed_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    1, "Python Developer", "Intermediate", 5, score,
+                    (today - timedelta(days=days_ago)).isoformat()
+                )
+            )
+        connection.commit()
+        connection.close()
+
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data.count(b'class="weekly-day"'), 7)
+        self.assertIn(b"2 sessions this week", response.data)
+        self.assertIn(b"85/100 average score", response.data)
+        self.assertIn(b"Up 25 points vs last week", response.data)
+        self.assertNotIn(b"<canvas", response.data)
+
     def test_interview_tracks_offer_curated_questions_and_configurable_count(self):
         self.assertEqual(len(interviewmate.ROLES), 12)
         for role in interviewmate.ROLES:
