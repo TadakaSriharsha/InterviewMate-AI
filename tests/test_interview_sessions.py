@@ -66,6 +66,15 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertIn(b'<body class="app-shell ">', dashboard.data)
         self.assertNotIn(b"app-shell light-mode", dashboard.data)
 
+    def test_interview_studio_renders_context_and_interview_style_controls(self):
+        response = self.client.get("/studio")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'name="interview_mode"', response.data)
+        self.assertIn(b"Company-specific", response.data)
+        self.assertIn(b'name="resume_context"', response.data)
+        self.assertIn(b'name="job_context"', response.data)
+
     def test_completed_interview_records_actual_session_and_duration(self):
         with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": ""}):
             response = self.client.post(
