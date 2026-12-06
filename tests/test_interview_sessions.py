@@ -231,6 +231,104 @@ class InterviewSessionTests(unittest.TestCase):
         with self.client.session_transaction() as browser_session:
             self.assertEqual(len(browser_session["interview_questions"]), 3)
 
+    def test_interview_generation_receives_personalization_without_storing_documents(self):
+        resume_text = "Python developer with API and testing experience."
+        job_text = "Build Python services and maintain reliable APIs."
+        generated_question = "How would your API testing experience help this team?"
+
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate, "generate_interview_questions",
+                return_value=[generated_question]
+            ) as generate_questions:
+                response = self.client.post(
+                    "/interview",
+                    data={
+                        "role": "Python Developer",
+                        "difficulty": "Intermediate",
+                        "question_count": "3",
+                        "answer_time": "120",
+                        "interview_mode": "Company-specific",
+                        "company": "Example Systems",
+                        "resume_context": resume_text,
+                        "job_context": job_text,
+                    },
+                    follow_redirects=True
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(generated_question.encode(), response.data)
+        self.assertIn(b"Company-specific", response.data)
+        generate_questions.assert_called_once_with(
+            "Python Developer", "Intermediate", 3, "Company-specific",
+            "Example Systems", resume_text, job_text
+        )
+        with self.client.session_transaction() as browser_session:
+            self.assertNotIn("resume_context", browser_session)
+            self.assertNotIn("job_context", browser_session)
+
+    def test_personalized_interview_rejects_context_over_the_size_limit(self):
+        response = self.client.post(
+            "/interview",
+            data={
+                "role": "Python Developer",
+                "difficulty": "Beginner",
+                "resume_context": "x" * 6001,
+            },
+            follow_redirects=True
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"resume and job details must each be under 6,000 characters", response.data)
+        with self.client.session_transaction() as browser_session:
+            self.assertNotIn("interview_questions", browser_session)
+
+    def test_ai_follow_up_is_inserted_once_after_the_answer_it_references(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session["role"] = "Python Developer"
+            browser_session["difficulty"] = "Intermediate"
+            browser_session["interview_mode"] = "Technical"
+            browser_session["company"] = ""
+            browser_session["question_source"] = "AI-generated questions"
+            browser_session["question_index"] = 0
+            browser_session["interview_questions"] = [
+                "How would you make a Python API reliable?",
+                "How would you investigate a slow database query?",
+            ]
+            browser_session["answers"] = []
+            browser_session["follow_up_used"] = False
+
+        follow_up = "How would you measure that reliability improvement?"
+        with patch.dict(interviewmate.os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(
+                interviewmate, "generate_interview_follow_up",
+                return_value=follow_up
+            ) as generate_follow_up:
+                first_response = self.client.post(
+                    "/submit-answer",
+                    data={"answer": "I would add focused tests and monitor API errors."},
+                    follow_redirects=True
+                )
+                second_response = self.client.post(
+                    "/submit-answer",
+                    data={"answer": "I would compare the error rate before and after."},
+                    follow_redirects=True
+                )
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertIn(follow_up.encode(), first_response.data)
+        self.assertIn(b"Question 2 of 3", first_response.data)
+        self.assertEqual(second_response.status_code, 200)
+        generate_follow_up.assert_called_once_with(
+            "How would you make a Python API reliable?",
+            "I would add focused tests and monitor API errors.",
+            "Python Developer", "Intermediate", "Technical", ""
+        )
+        with self.client.session_transaction() as browser_session:
+            self.assertEqual(browser_session["question_index"], 2)
+            self.assertEqual(len(browser_session["interview_questions"]), 3)
+            self.assertTrue(browser_session["follow_up_used"])
+
     def test_voice_endpoint_accepts_an_ai_generated_active_question(self):
         with self.client.session_transaction() as browser_session:
             browser_session["role"] = "Python Developer"
