@@ -1,4 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
+    let isInterviewPaused = false;
+    let answerRecognition = null;
+    let answerRecognitionActive = false;
     const landingPage = document.querySelector(".landing");
     const revealElements = landingPage ? landingPage.querySelectorAll("[data-reveal]") : [];
     if (landingPage && revealElements.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -50,58 +53,29 @@ document.addEventListener("DOMContentLoaded", function () {
         menuToggle.addEventListener("click", () => sidebar.classList.toggle("open"));
     }
 
-    const canvas = document.querySelector("#progress-chart");
-    if (canvas) {
-        const ctx = canvas.getContext("2d");
-        const labels = JSON.parse(canvas.dataset.labels || "[]");
-        const values = JSON.parse(canvas.dataset.values || "[]");
-        const width = canvas.clientWidth || 600;
-        const height = 190;
-        canvas.width = width * window.devicePixelRatio;
-        canvas.height = height * window.devicePixelRatio;
-        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-        ctx.clearRect(0, 0, width, height);
-        ctx.font = "11px DM Sans, Arial";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#7d879e";
-        ctx.strokeStyle = "rgba(148,163,184,.09)";
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= 4; i++) {
-            const y = 18 + i * 34;
-            ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(width - 10, y); ctx.stroke();
-        }
-        if (!values.length) {
-            ctx.fillText("Complete an interview to start seeing progress", width / 2, height / 2);
-        } else {
-            const chartW = width - 42;
-            const chartH = 145;
-            const step = chartW / Math.max(values.length - 1, 1);
-            const points = values.map((value, i) => ({
-                x: 32 + i * step,
-                y: 160 - (Math.max(0, Math.min(100, value)) / 100) * chartH
-            }));
-            const gradient = ctx.createLinearGradient(0, 20, 0, height);
-            gradient.addColorStop(0, "rgba(124,131,255,.28)");
-            gradient.addColorStop(1, "rgba(124,131,255,0)");
-            ctx.beginPath();
-            ctx.moveTo(points[0].x, 160);
-            points.forEach(p => ctx.lineTo(p.x, p.y));
-            ctx.lineTo(points[points.length - 1].x, 160);
-            ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
-            ctx.beginPath();
-            points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-            ctx.strokeStyle = "#858fff"; ctx.lineWidth = 3; ctx.stroke();
-            points.forEach((p, i) => {
-                ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-                ctx.fillStyle = "#dfe3ff"; ctx.fill();
-                ctx.fillStyle = "#7d879e";
-                ctx.fillText(labels[i] || "", p.x, 180);
-            });
-        }
-    }
-
     const answerField = document.querySelector("#answer");
     const wordCount = document.querySelector("#word-count");
+    const pauseInterviewButton = document.querySelector("#pause-interview");
+    if (pauseInterviewButton) {
+        pauseInterviewButton.addEventListener("click", function () {
+            isInterviewPaused = !isInterviewPaused;
+            pauseInterviewButton.setAttribute("aria-pressed", String(isInterviewPaused));
+            pauseInterviewButton.textContent = isInterviewPaused ? "Resume timer" : "Pause timer";
+            const timerStatus = document.querySelector("#timer-status");
+            if (timerStatus) {
+                timerStatus.textContent = isInterviewPaused
+                    ? "Interview paused"
+                    : "Timer resumed — continue your answer";
+            }
+            if (isInterviewPaused && answerRecognitionActive) answerRecognition.stop();
+            const questionAudio = document.querySelector("#question-audio");
+            if (isInterviewPaused && questionAudio) questionAudio.pause();
+            const voiceAnswerStatus = document.querySelector("#voice-answer-status");
+            if (isInterviewPaused && voiceAnswerStatus) {
+                voiceAnswerStatus.textContent = "Interview paused. Resume the timer to continue.";
+            }
+        });
+    }
     if (answerField && wordCount) {
         function updateWordCount() {
             const words = answerField.value.trim().match(/\S+/g) || [];
@@ -149,6 +123,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let submitted = false;
 
         const interval = window.setInterval(function () {
+            if (isInterviewPaused) return;
             remaining -= 1;
             const minutes = Math.floor(Math.max(0, remaining) / 60);
             const seconds = Math.max(0, remaining) % 60;
@@ -168,6 +143,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (timerStatus) {
                     timerStatus.textContent = "Time is up — submitting your answer";
                 }
+                if (answerRecognitionActive) answerRecognition.stop();
                 localStorage.removeItem("interviewmate-answer-draft");
                 answerField.removeAttribute("required");
                 if (timerForm) timerForm.submit();
@@ -392,6 +368,96 @@ document.addEventListener("DOMContentLoaded", function () {
     const copilotMic = document.querySelector("#copilot-mic");
     const copilotSpeak = document.querySelector("#copilot-speak");
     const copilotAudio = document.querySelector("#copilot-audio");
+    const startVoiceAnswer = document.querySelector("#start-voice-answer");
+    const stopVoiceAnswer = document.querySelector("#stop-voice-answer");
+    const voiceAnswerStatus = document.querySelector("#voice-answer-status");
+    const voiceWaveform = document.querySelector("#voice-waveform");
+    if (startVoiceAnswer && stopVoiceAnswer && voiceAnswerStatus && answerField) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            startVoiceAnswer.disabled = true;
+            startVoiceAnswer.textContent = "Voice input unavailable";
+            voiceAnswerStatus.textContent = "Speech recognition is not supported in this browser. You can still type your answer.";
+        } else {
+            answerRecognition = new SpeechRecognition();
+            answerRecognition.lang = document.documentElement.lang || "en-US";
+            answerRecognition.continuous = true;
+            answerRecognition.interimResults = true;
+            let transcriptBase = "";
+            let finalTranscript = "";
+            let speechError = false;
+            let receivedSpeech = false;
+
+            answerRecognition.onstart = function () {
+                answerRecognitionActive = true;
+                speechError = false;
+                receivedSpeech = false;
+                startVoiceAnswer.disabled = true;
+                stopVoiceAnswer.disabled = false;
+                if (voiceWaveform) voiceWaveform.classList.add("is-listening");
+                voiceAnswerStatus.textContent = "Listening… Your live transcript will appear in the answer field.";
+            };
+            answerRecognition.onresult = function (event) {
+                let interimTranscript = "";
+                for (let index = event.resultIndex; index < event.results.length; index += 1) {
+                    const transcript = event.results[index][0].transcript.trim();
+                    if (event.results[index].isFinal) {
+                        finalTranscript = `${finalTranscript} ${transcript}`.trim();
+                    } else {
+                        interimTranscript = `${interimTranscript} ${transcript}`.trim();
+                    }
+                }
+                receivedSpeech = receivedSpeech || Boolean(finalTranscript || interimTranscript);
+                answerField.value = [transcriptBase, finalTranscript, interimTranscript]
+                    .filter(Boolean).join(" ");
+                answerField.dispatchEvent(new Event("input", {bubbles: true}));
+                voiceAnswerStatus.textContent = interimTranscript
+                    ? "Transcribing your answer…"
+                    : "Transcript captured. Keep speaking or stop when you are ready.";
+            };
+            answerRecognition.onerror = function (event) {
+                speechError = true;
+                const messages = {
+                    "not-allowed": "Microphone permission was denied. Allow access in your browser settings.",
+                    "no-speech": "No speech was detected. Try again or type your answer.",
+                    "network": "The browser speech service is unavailable. Try again or type your answer."
+                };
+                voiceAnswerStatus.textContent = messages[event.error]
+                    || "Voice transcription stopped. You can continue by typing.";
+            };
+            answerRecognition.onend = function () {
+                answerRecognitionActive = false;
+                startVoiceAnswer.disabled = false;
+                stopVoiceAnswer.disabled = true;
+                if (voiceWaveform) voiceWaveform.classList.remove("is-listening");
+                if (isInterviewPaused) {
+                    voiceAnswerStatus.textContent = "Interview paused. Resume the timer to continue.";
+                } else if (!speechError && receivedSpeech) {
+                    voiceAnswerStatus.textContent = "Voice capture stopped. Review and edit your answer before submitting.";
+                } else if (!speechError) {
+                    voiceAnswerStatus.textContent = "Voice capture stopped. You can type your answer or try again.";
+                }
+            };
+            startVoiceAnswer.addEventListener("click", function () {
+                if (isInterviewPaused) {
+                    voiceAnswerStatus.textContent = "Resume the interview timer before using voice input.";
+                    return;
+                }
+                transcriptBase = answerField.value.trim();
+                finalTranscript = "";
+                try {
+                    answerRecognition.start();
+                } catch (error) {
+                    voiceAnswerStatus.textContent = error.name === "InvalidStateError"
+                        ? "Voice capture is already active. Stop listening before restarting."
+                        : "Could not start voice capture. Check your browser microphone settings.";
+                }
+            });
+            stopVoiceAnswer.addEventListener("click", function () {
+                if (answerRecognitionActive) answerRecognition.stop();
+            });
+        }
+    }
     let lastCopilotReply = "";
     if (copilotForm && copilotInput && copilotMessages && copilotStatus) {
         document.querySelectorAll(".copilot-shortcut").forEach(function (shortcut) {

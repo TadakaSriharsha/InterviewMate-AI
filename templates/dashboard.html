@@ -65,8 +65,18 @@
 
         <section class="dashboard-grid">
             <article class="panel progress-panel">
-                <div class="panel-heading"><div><p class="eyebrow">PERFORMANCE</p><h2>Weekly progress</h2></div><span class="level-badge">{{ interview_count }} sessions</span></div>
-                <canvas id="progress-chart" aria-label="Weekly interview progress chart" data-labels='{{ weekly_labels|safe }}' data-values='{{ weekly_values|safe }}'></canvas>
+                <div class="panel-heading"><div><p class="eyebrow">PERFORMANCE</p><h2>Weekly progress</h2></div><span class="level-badge">Last 7 days</span></div>
+                <p class="weekly-summary"><strong>{{ weekly_interview_count }} sessions this week</strong><span>{{ weekly_average_score }}/100 average score</span><span>{{ weekly_comparison }}</span></p>
+                <div class="weekly-chart" role="list" aria-label="Daily average interview score for the last seven days">
+                    {% for day in weekly_days %}
+                    <div class="weekly-day" role="listitem" aria-label="{{ day.date.strftime('%A, %B %d') }}: {% if day.interviews %}{{ day.score }} average score across {{ day.interviews }} interviews{% else %}no interviews{% endif %}">
+                        <span class="weekly-day-score">{% if day.interviews %}{{ day.score }}{% else %}—{% endif %}</span>
+                        <div class="weekly-bar-track"><span class="weekly-bar" style="--score: {{ day.score }}%"></span></div>
+                        <strong>{{ day.label }}</strong>
+                        <small>{{ day.interviews }} {{ "session" if day.interviews == 1 else "sessions" }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
             </article>
             <article class="panel challenge-card">
                 <p class="eyebrow">DAILY CHALLENGE</p><div class="challenge-orbit">⚡</div><h2>One question. One strong answer.</h2><p>Practice today’s interview prompt and earn XP.</p><a class="button" href="/challenge">Start challenge</a>
@@ -77,8 +87,15 @@
             <article class="panel quick-start">
                 <div class="panel-heading"><div><p class="eyebrow">QUICK START</p><h2>Start a mock interview</h2></div></div>
                 <form action="/interview" method="POST">
-                    <div class="setup-grid"><label>Interview track<select name="role">{% for role in roles %}<option {% if preferences and preferences.target_role == role %}selected{% endif %}>{{ role }}</option>{% endfor %}</select></label><label>Difficulty<select name="difficulty">{% for difficulty in difficulties %}<option {% if preferences and preferences.difficulty == difficulty %}selected{% endif %}>{{ difficulty }}</option>{% endfor %}</select></label><label>Questions<select name="question_count">{% for count in question_counts %}<option value="{{ count }}" {% if count == 5 %}selected{% endif %}>{{ count }} questions</option>{% endfor %}</select></label></div>
+                    <div class="setup-grid"><label>Interview track<select name="role">{% for role in roles %}<option {% if preferences and preferences.target_role == role %}selected{% endif %}>{{ role }}</option>{% endfor %}</select></label><label>Interview style<select name="interview_mode">{% for mode in interview_modes %}<option>{{ mode }}</option>{% endfor %}</select></label><label>Difficulty<select name="difficulty">{% for difficulty in difficulties %}<option {% if preferences and preferences.difficulty == difficulty %}selected{% endif %}>{{ difficulty }}</option>{% endfor %}</select></label><label>Questions<select name="question_count">{% for count in question_counts %}<option value="{{ count }}" {% if count == 5 %}selected{% endif %}>{{ count }} questions</option>{% endfor %}</select></label></div>
                     <label class="timer-setting">Answer timer<select name="answer_time"><option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
+                    <details class="interview-context">
+                        <summary>Personalize with a company, resume, or job description</summary>
+                        <label>Company name <input name="company" maxlength="120" placeholder="Optional"></label>
+                        <label>Resume text <textarea name="resume_context" rows="4" maxlength="6000" placeholder="Optional; used to tailor questions to your experience"></textarea></label>
+                        <label>Job description <textarea name="job_context" rows="4" maxlength="6000" placeholder="Optional; include the role requirements you want to practice"></textarea></label>
+                        <p>If configured, your context is sent to OpenAI to generate questions; InterviewMate does not save it to your account. AI personalization requires an OpenAI API key.</p>
+                    </details>
                     <button type="submit">Launch interview <span>→</span></button>
                 </form>
             </article>

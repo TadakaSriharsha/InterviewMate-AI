@@ -53,10 +53,18 @@
         <form action="/interview" method="POST" class="panel studio-form">
             <div class="setup-grid">
                 <label>Interview category<select name="role">{% for role in roles %}<option>{{ role }}</option>{% endfor %}</select></label>
+                <label>Interview style<select name="interview_mode">{% for mode in interview_modes %}<option>{{ mode }}</option>{% endfor %}</select></label>
                 <label>Difficulty<select name="difficulty">{% for level in difficulties %}<option>{{ level }}</option>{% endfor %}</select></label>
                 <label>Question count<select name="question_count">{% for count in question_counts %}<option value="{{ count }}" {% if count == 5 %}selected{% endif %}>{{ count }} questions</option>{% endfor %}</select></label>
                 <label>Answer timer<select name="answer_time"><option value="60">1 minute</option><option value="90">1.5 minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
             </div>
+            <details class="interview-context">
+                <summary>Personalize with a company, resume, or job description</summary>
+                <label>Company name <input name="company" maxlength="120" placeholder="Optional"></label>
+                <label>Resume text <textarea name="resume_context" rows="5" maxlength="6000" placeholder="Optional; used to tailor questions to your experience"></textarea></label>
+                <label>Job description <textarea name="job_context" rows="5" maxlength="6000" placeholder="Optional; include the role requirements you want to practice"></textarea></label>
+                <p>If configured, your context is sent to OpenAI to generate questions; InterviewMate does not save it to your account. AI personalization requires an OpenAI API key.</p>
+            </details>
             <button type="submit">Start interview</button>
         </form>
         {% elif active == 'preview' %}

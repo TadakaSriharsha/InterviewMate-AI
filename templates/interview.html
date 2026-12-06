@@ -15,6 +15,7 @@
         <div>
             <p class="eyebrow">MOCK INTERVIEW</p>
             <h1>{{ role }}</h1>
+            <p class="interview-style">{{ interview_mode }}{% if company %} · {{ company }}{% endif %}</p>
         </div>
         <span class="level-badge">{{ difficulty }}</span>
     </div>
@@ -40,7 +41,10 @@
             <span class="timer-label">ANSWER TIME</span>
             <strong id="timer-value">{{ answer_time // 60 }}:{{ '%02d' % (answer_time % 60) }}</strong>
         </div>
-        <span id="timer-status">Time to structure your answer</span>
+        <div class="timer-actions">
+            <span id="timer-status">Time to structure your answer</span>
+            <button type="button" class="secondary-button" id="pause-interview" aria-pressed="false">Pause timer</button>
+        </div>
     </div>
 
     <div class="question-card">
@@ -72,7 +76,7 @@
         {% endfor %}
     {% endwith %}
 
-    <p class="evaluation-disclosure">When AI evaluation is configured, your completed answers are sent to OpenAI from the server for feedback. Otherwise, a transparent text rubric is used.</p>
+    <p class="evaluation-disclosure">When AI is configured, your answers may be sent to OpenAI for a tailored follow-up and feedback. Otherwise, a transparent text rubric is used. Speech recognition is provided by your browser; only the transcript is submitted with your answer.</p>
 
     <form action="/submit-answer" method="POST">
 
@@ -85,6 +89,16 @@
             placeholder="Structure your thoughts and include a specific example where possible..."
             aria-describedby="answer-guidance word-count"
             required></textarea>
+        <div class="voice-answer-controls">
+            <div class="voice-answer-actions">
+                <button type="button" id="start-voice-answer" class="secondary-button">Answer by voice</button>
+                <button type="button" id="stop-voice-answer" class="secondary-button" disabled>Stop listening</button>
+                <div class="voice-waveform" id="voice-waveform" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+            </div>
+            <p id="voice-answer-status" role="status" aria-live="polite">Use your microphone to dictate an answer. You can edit the transcript before submitting.</p>
+        </div>
         <div class="answer-meta">
             <span id="answer-guidance">Tip: explain your approach, then share the result.</span>
             <span id="word-count" aria-live="polite">0 words</span>
