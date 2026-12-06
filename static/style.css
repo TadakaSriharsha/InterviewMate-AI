@@ -350,7 +350,7 @@ body.light-mode:before{display:none}
 
 .app-header{animation:header-arrive .55s cubic-bezier(.2,.8,.2,1) both}
 .dashboard-hero{animation:hero-arrive .75s cubic-bezier(.2,.8,.2,1) both}
-.dashboard-grid>.panel,.dashboard-practice-links{animation:section-arrive .6s cubic-bezier(.2,.8,.2,1) both}
+.dashboard-grid>.panel,.dashboard-practice-links{animation:section-arrive .6s cubic-bezier(.2,.8,.2,1) backwards}
 .dashboard-grid>.panel:nth-child(2){animation-delay:.1s}
 .dashboard-grid.lower>.panel:nth-child(2){animation-delay:.2s}
 .dashboard-practice-links{animation-delay:.24s}
@@ -381,7 +381,7 @@ body.light-mode:before{display:none}
 .recommendations>a:hover>b{transform:translateX(3px)}
 .dashboard-hero-copy .button span{transition:transform .2s ease}
 .dashboard-hero-copy .button:hover span{transform:translateX(4px)}
-.question-card{animation:section-arrive .5s cubic-bezier(.2,.8,.2,1) both}
+.question-card{animation:section-arrive .5s cubic-bezier(.2,.8,.2,1) backwards}
 .question-card:hover{border-color:rgba(124,131,255,.42);box-shadow:0 16px 38px rgba(3,7,24,.18)}
 @media(min-width:821px){.side-nav a{animation:nav-item-arrive .42s ease both}.side-nav a:nth-child(2){animation-delay:.025s}.side-nav a:nth-child(3){animation-delay:.05s}.side-nav a:nth-child(4){animation-delay:.075s}.side-nav a:nth-child(5){animation-delay:.1s}.side-nav a:nth-child(6){animation-delay:.125s}}
 @keyframes header-arrive{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
