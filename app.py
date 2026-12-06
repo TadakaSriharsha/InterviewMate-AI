@@ -1438,6 +1438,7 @@ def dashboard():
         roles=ROLES,
         question_counts=QUESTION_COUNTS,
         difficulties=DIFFICULTIES,
+        interview_modes=INTERVIEW_MODES,
         history=history,
         stats=stats,
         interview_count=stats["interview_count"] or 0,
@@ -1527,6 +1528,10 @@ def interview():
         role = request.form.get("role")
         difficulty = request.form.get("difficulty")
         answer_time = request.form.get("answer_time", "120")
+        interview_mode = request.form.get("interview_mode", "General")
+        company = request.form.get("company", "").strip()
+        resume_context = request.form.get("resume_context", "").strip()
+        job_context = request.form.get("job_context", "").strip()
         requested_question_count = request.form.get(
             "question_count", str(QUESTIONS_PER_INTERVIEW)
         )
@@ -1537,6 +1542,13 @@ def interview():
 
         if difficulty not in DIFFICULTIES:
             flash("Please select a valid difficulty level.")
+            return redirect(url_for("dashboard"))
+
+        if interview_mode not in INTERVIEW_MODES:
+            flash("Please select a valid interview style.")
+            return redirect(url_for("dashboard"))
+        if len(company) > 120 or len(resume_context) > 6000 or len(job_context) > 6000:
+            flash("Company names must be under 120 characters; resume and job details must each be under 6,000 characters.")
             return redirect(url_for("dashboard"))
 
         try:
@@ -1587,7 +1599,8 @@ def interview():
         if os.environ.get("OPENAI_API_KEY"):
             try:
                 generated_questions = generate_interview_questions(
-                    role, difficulty, question_count
+                    role, difficulty, question_count, interview_mode,
+                    company, resume_context, job_context
                 )
                 generated_questions = [
                     question for question in generated_questions
@@ -1635,14 +1648,19 @@ def interview():
                 )
                 question_source = "Curated fallback"
                 flash("AI question generation is unavailable; using curated questions.")
+        elif resume_context or job_context or interview_mode == "Company-specific":
+            flash("Personalized interview questions need an AI service key; curated questions will be used.")
 
         session["role"] = role
         session["difficulty"] = difficulty
+        session["interview_mode"] = interview_mode
+        session["company"] = company
         session["interview_questions"] = interview_questions
         session["question_source"] = question_source
         session["question_index"] = 0
         session["answers"] = []
         session["question_count"] = question_count
+        session["follow_up_used"] = False
         session["answer_time"] = answer_time
         session["started_at"] = datetime.now().isoformat()
 
@@ -1664,6 +1682,8 @@ def interview():
         "interview.html",
         role=role,
         difficulty=difficulty,
+        interview_mode=session.get("interview_mode", "General"),
+        company=session.get("company", ""),
         question=questions[index],
         number=index + 1,
         total=len(questions),
@@ -1736,6 +1756,24 @@ def submit_answer():
 
     session["answers"] = session.get("answers", []) + [answer]
     session["question_index"] = index + 1
+    if not session.get("follow_up_used") and os.environ.get("OPENAI_API_KEY"):
+        try:
+            follow_up = generate_interview_follow_up(
+                questions[index], answer, role, difficulty,
+                session.get("interview_mode", "General"),
+                session.get("company", "")
+            )
+            if follow_up:
+                questions.insert(index + 1, follow_up)
+                session["interview_questions"] = questions
+                session["follow_up_used"] = True
+        except urllib.error.HTTPError as error:
+            app.logger.warning("OpenAI follow-up generation returned HTTP %s.", error.code)
+            error.close()
+            flash("The AI follow-up could not be generated; continuing with the interview.")
+        except (urllib.error.URLError, TimeoutError, ValueError) as error:
+            app.logger.warning("AI follow-up generation is unavailable: %s", error)
+            flash("The AI follow-up could not be generated; continuing with the interview.")
 
     return redirect(url_for("interview"))
 
@@ -1745,6 +1783,8 @@ def submit_answer():
 def result():
     role = session.get("role")
     difficulty = session.get("difficulty")
+    interview_mode = session.get("interview_mode", "General")
+    company = session.get("company", "")
     answers = session.get("answers", [])
     questions = session.get("interview_questions", [])
 
@@ -1755,7 +1795,7 @@ def result():
         return redirect(url_for("dashboard"))
 
     evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
-        questions, answers, role, difficulty
+        questions, answers, role, difficulty, interview_mode, company
     )
     scores = [item["score"] for item in evaluations]
     feedback_list = [item["feedback"] for item in evaluations]
@@ -1813,18 +1853,23 @@ def result():
 
     session.pop("role", None)
     session.pop("difficulty", None)
+    session.pop("interview_mode", None)
+    session.pop("company", None)
     session.pop("interview_questions", None)
     session.pop("question_index", None)
     session.pop("question_count", None)
     session.pop("answers", None)
     session.pop("started_at", None)
     session.pop("answer_time", None)
+    session.pop("follow_up_used", None)
 
     return render_template(
         "result.html",
         score=overall_score,
         role=role,
         difficulty=difficulty,
+        interview_mode=interview_mode,
+        company=company,
         feedback_list=feedback_list,
         answers=answers,
         questions=questions,
@@ -1969,9 +2014,10 @@ def export_history():
 def studio():
     return render_template("workspace.html", name=session["name"], active="studio",
                            title="AI Mock Interview Studio",
-                           subtitle="Configure a focused, role-specific interview",
+                           subtitle="Choose your interview style, role, and optional context for a more realistic practice session.",
                            roles=ROLES, difficulties=DIFFICULTIES,
-                           question_counts=QUESTION_COUNTS)
+                           question_counts=QUESTION_COUNTS,
+                           interview_modes=INTERVIEW_MODES)
 
 
 @app.route("/preview")

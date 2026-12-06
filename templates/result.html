@@ -12,7 +12,7 @@
 
     <p class="eyebrow">PRACTICE COMPLETE</p>
     <h1>Your interview results</h1>
-    <p class="result-summary">{{ role }} <span aria-hidden="true">·</span> {{ difficulty }} level</p>
+    <p class="result-summary">{{ role }} <span aria-hidden="true">·</span> {{ difficulty }} level <span aria-hidden="true">·</span> {{ interview_mode }}{% if company %} · {{ company }}{% endif %}</p>
     <p class="evaluation-note"><strong>{{ evaluation_source }}</strong> · {{ evaluation_note }}</p>
 
     <div class="score-card">
