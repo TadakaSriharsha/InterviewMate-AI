@@ -1547,6 +1547,9 @@ def interview():
         if interview_mode not in INTERVIEW_MODES:
             flash("Please select a valid interview style.")
             return redirect(url_for("dashboard"))
+        if interview_mode == "Company-specific" and not company:
+            flash("Enter a company name for company-specific interview practice.")
+            return redirect(url_for("dashboard"))
         if len(company) > 120 or len(resume_context) > 6000 or len(job_context) > 6000:
             flash("Company names must be under 120 characters; resume and job details must each be under 6,000 characters.")
             return redirect(url_for("dashboard"))
@@ -1757,6 +1760,7 @@ def submit_answer():
     session["answers"] = session.get("answers", []) + [answer]
     session["question_index"] = index + 1
     if not session.get("follow_up_used") and os.environ.get("OPENAI_API_KEY"):
+        session["follow_up_used"] = True
         try:
             follow_up = generate_interview_follow_up(
                 questions[index], answer, role, difficulty,
@@ -1766,7 +1770,6 @@ def submit_answer():
             if follow_up:
                 questions.insert(index + 1, follow_up)
                 session["interview_questions"] = questions
-                session["follow_up_used"] = True
         except urllib.error.HTTPError as error:
             app.logger.warning("OpenAI follow-up generation returned HTTP %s.", error.code)
             error.close()

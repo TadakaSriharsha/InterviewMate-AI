@@ -323,3 +323,27 @@ body.light-mode:before{display:none}
 @keyframes lp-note-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(max-width:900px){.lp-hero-visual{width:min(100%,520px);justify-self:center}}
 @media(max-width:600px){.lp-visual-note{left:8px;bottom:-20px;min-width:190px;padding:6px 10px 6px 5px}.lp-visual-note img{width:44px;height:44px}.lp-visual-note strong{font-size:10px}}
+
+.interview-context{margin:16px 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(124,131,255,.035)}
+.interview-context summary{color:#aeb3ff;font-size:13px;font-weight:700;cursor:pointer}
+.interview-context label{display:grid;gap:7px;margin-top:13px;color:#b7c0d6;font-size:12px;font-weight:700}
+.interview-context>p{margin-top:11px;color:var(--muted);font-size:11px}
+.interview-style{margin-top:3px;color:var(--muted);font-size:12px}
+.timer-actions{display:flex;align-items:center;gap:10px}
+.timer-actions>span{color:var(--muted);font-size:12px}
+.timer-actions button,.voice-answer-actions button{padding:8px 11px;font-size:11px}
+.voice-answer-controls{display:grid;gap:7px}
+.voice-answer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.voice-answer-controls>p{color:var(--muted);font-size:11px}
+.voice-answer-actions button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.voice-waveform{display:none;align-items:center;gap:3px;height:28px;padding:0 6px}
+.voice-waveform.is-listening{display:flex}
+.voice-waveform i{width:3px;height:8px;border-radius:4px;background:#67dede;animation:voice-wave .7s ease-in-out infinite alternate}
+.voice-waveform i:nth-child(2),.voice-waveform i:nth-child(6){animation-delay:.15s}
+.voice-waveform i:nth-child(3),.voice-waveform i:nth-child(5){animation-delay:.3s}
+.voice-waveform i:nth-child(4){animation-delay:.45s}
+.light-mode .interview-context summary{color:#4b45a0}
+.light-mode .interview-context label{color:#46536a}
+.light-mode .interview-style,.light-mode .voice-answer-controls>p{color:var(--muted)}
+@keyframes voice-wave{to{height:22px;opacity:.65}}
+@media(max-width:520px){.timer-actions{align-items:flex-end;flex-direction:column}.timer-actions>span{text-align:right}.voice-answer-actions{gap:6px}}
