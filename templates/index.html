@@ -18,6 +18,7 @@
         </a>
         <nav class="lp-nav" aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
+            <a href="#tracks">Interview tracks</a>
             <a href="#features">Features</a>
             <a href="#faq">FAQ</a>
         </nav>
@@ -35,45 +36,43 @@
     <main id="main-content">
         <section class="lp-hero">
             <div class="lp-hero-copy" data-reveal="left">
-                <p class="lp-kicker"><span class="lp-kicker-dot"></span> A calmer way to prepare</p>
-                <h1>Your AI-Powered <span>Personal Interview Coach.</span></h1>
-                <p class="lp-lede">Practice with focused questions, organize your answers, and learn from clear feedback—one session at a time.</p>
+                <p class="lp-kicker"><span class="lp-kicker-dot"></span> A more deliberate way to prepare</p>
+                <h1>Your Next Interview.<br><span>Your Best Performance.</span></h1>
+                <p class="lp-lede">Practice smarter, improve faster, and become interview-ready with your personal AI interview coach.</p>
                 <div class="lp-hero-actions">
-                    <a class="button lp-primary" href="{{ start_url }}">Start practicing <span aria-hidden="true">→</span></a>
+                    <a class="button lp-primary" href="{{ url_for('studio') if session.get('user_id') else start_url }}">Start free interview <span aria-hidden="true">→</span></a>
                     <a class="lp-secondary" href="#features">Explore features <span aria-hidden="true">↓</span></a>
                 </div>
                 <ul class="lp-highlights" aria-label="Available practice options">
                     <li><span aria-hidden="true">✓</span> 12 technical, behavioral, and early-career tracks</li>
                     <li><span aria-hidden="true">✓</span> Beginner to advanced</li>
-                    <li><span aria-hidden="true">✓</span> Progress saved to your account</li>
+                    <li><span aria-hidden="true">✓</span> Your progress stays with your account</li>
                 </ul>
             </div>
 
-            <div class="lp-hero-visual" data-reveal="right">
-                <div class="lp-demo" aria-label="Illustration of an interview practice session">
-                    <div class="lp-demo-top">
-                        <div class="lp-window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-                        <span>INTERVIEW PRACTICE</span>
-                        <span class="lp-demo-status"><i></i> SAMPLE</span>
+            <div class="lp-hero-visual" data-reveal="right" role="img" aria-label="Animated glowing orange InterviewMate AI sphere">
+                <div class="lp-sphere-scene">
+                    <span class="lp-sphere-caption"><i></i> YOUR PERSONAL AI INTERVIEW COACH</span>
+                    <div class="lp-sphere-orbit lp-sphere-orbit-one"><i></i></div>
+                    <div class="lp-sphere-orbit lp-sphere-orbit-two"><i></i></div>
+                    <div class="lp-sphere-orbit lp-sphere-orbit-three"></div>
+                    <div class="lp-ai-sphere" aria-hidden="true">
+                        <div class="lp-ai-sphere-shine"></div>
+                        <div class="lp-ai-sphere-grid"></div>
+                        <span>IM</span>
                     </div>
-                    <div class="lp-demo-body">
-                        <div class="lp-demo-meta"><span>PYTHON DEVELOPER</span><span>INTERMEDIATE</span></div>
-                        <div class="lp-demo-progress"><span></span></div>
-                        <p class="lp-demo-count">QUESTION 3 <span>OF 5</span></p>
-                        <h2>How would you design a cache with expiration and invalidation?</h2>
-                        <div class="lp-answer-lines" aria-hidden="true"><i></i><i></i><i></i></div>
-                        <div class="lp-demo-note">
-                            <span class="lp-demo-note-icon" aria-hidden="true">✦</span>
-                            <p><strong>Practice at your pace</strong><br>Structure a response, then review your rubric-based feedback.</p>
-                        </div>
-                    </div>
-                    <div class="lp-demo-glow" aria-hidden="true"></div>
-                </div>
-                <div class="lp-visual-note">
-                    <img src="{{ url_for('static', filename='interview-sparkles.gif') }}" alt="">
-                    <span><strong>Small steps add up</strong><small>One practice at a time</small></span>
+                    <div class="lp-sphere-chip lp-sphere-chip-top"><span>01</span> Role-aware practice</div>
+                    <div class="lp-sphere-chip lp-sphere-chip-bottom"><span>✦</span> Feedback you can act on</div>
+                    <div class="lp-sphere-floor" aria-hidden="true"></div>
                 </div>
             </div>
+        </section>
+
+        <section class="lp-live-stats" aria-label="Live platform statistics">
+            <div><strong>{{ platform_stats.candidate_count }}</strong><span>candidate accounts</span></div>
+            <div><strong>{{ platform_stats.completed_interviews }}</strong><span>interviews completed</span></div>
+            <div><strong>{{ roles|length }}</strong><span>curated interview tracks</span></div>
+            <div><strong>{% if platform_stats.average_score is not none %}{{ platform_stats.average_score }}{% else %}—{% endif %}</strong><span>average score{% if platform_stats.average_score is not none %} / 100{% endif %}</span></div>
         </section>
 
         <section class="lp-section lp-how" id="how-it-works" data-reveal>
@@ -98,6 +97,19 @@
                     <h3>Review and repeat</h3>
                     <p>See a transparent answer rubric, keep your history, and choose what to practice next.</p>
                 </article>
+            </div>
+        </section>
+
+        <section class="lp-section lp-tracks" id="tracks" data-reveal>
+            <div class="lp-section-heading">
+                <p class="lp-eyebrow">PRACTICE FOR THE ROLE YOU WANT</p>
+                <h2>One platform. Twelve interview tracks.</h2>
+                <p>Pick a focus, choose your difficulty, and work through questions selected for that track.</p>
+            </div>
+            <div class="lp-track-list">
+                {% for role in roles %}
+                <span>{{ role }}</span>
+                {% endfor %}
             </div>
         </section>
 
@@ -132,7 +144,7 @@
                     <p>Paste text for a skill-keyword comparison and practical preparation suggestions.</p>
                     <span class="lp-card-link">Prepare for a role <b aria-hidden="true">↗</b></span>
                 </a>
-                <a class="lp-feature-card" href="{{ url_for('questions') if session.get('user_id') else start_url }}">
+                <a class="lp-feature-card" href="{{ url_for('question_library') if session.get('user_id') else start_url }}">
                     <span class="lp-feature-icon lp-icon-cyan">?</span>
                     <h3>Question library</h3>
                     <p>Search sample questions, view explanations, and save useful prompts to your account.</p>
@@ -153,6 +165,15 @@
                 <h2>Feedback you can understand.</h2>
             </div>
             <p>When configured, AI evaluates answers against a weighted six-dimension rubric—not emotion detection or personality judgments. If AI is unavailable, the app clearly labels its transparent text-rubric fallback.</p>
+        </section>
+
+        <section class="lp-coach-cta" data-reveal>
+            <div>
+                <p class="lp-eyebrow">PRACTICE WITH PURPOSE</p>
+                <h2>Bring your next question to the AI coach.</h2>
+                <p>Get role-specific interview practice, prepare with your job description, and review consistent answer feedback.</p>
+            </div>
+            <a class="button lp-primary" href="{{ url_for('copilot') if session.get('user_id') else start_url }}">Explore the AI coach <span aria-hidden="true">→</span></a>
         </section>
 
         <section class="lp-section lp-faq" id="faq" data-reveal>
