@@ -1091,7 +1091,7 @@ def home():
             """SELECT
                    (SELECT COUNT(*) FROM users) AS candidate_count,
                    COUNT(*) AS completed_interviews,
-                   ROUND(AVG(score)) AS average_score
+                   CAST(ROUND(AVG(score)) AS INTEGER) AS average_score
                FROM interview_sessions"""
         ).fetchone()
     finally:
