@@ -29,8 +29,11 @@
   <path d="m51 48 29-19 31 19-30 17-30-17Z" fill="#151820" stroke="url(#silver)" stroke-width="2.5" stroke-linejoin="round"/>
   <path d="m80 32 30 16-30 16-29-16 29-16Z" fill="url(#silver)" fill-opacity=".92"/>
   <path d="M80 63v9" stroke="#FFB44F" stroke-width="2"/>
-  <path d="M57 77c4-5 10-5 14 0m18 0c4-5 10-5 14 0" stroke="#FF9A3D" stroke-linecap="round" stroke-width="3"/>
-  <path d="M58 77c4-5 10-5 14 0m18 0c4-5 10-5 14 0" stroke="#FF9A3D" stroke-linecap="round" stroke-width="7" filter="url(#glow)" opacity=".72"/>
+  <ellipse cx="64" cy="77" rx="7" ry="3.5" fill="#FF9A3D" filter="url(#glow)" opacity=".82"/>
+  <ellipse cx="96" cy="77" rx="7" ry="3.5" fill="#FF9A3D" filter="url(#glow)" opacity=".82"/>
+  <ellipse cx="64" cy="77" rx="6" ry="2.5" fill="#FF9A3D"/>
+  <ellipse cx="96" cy="77" rx="6" ry="2.5" fill="#FF9A3D"/>
+  <path d="M61 77h6m26 0h6" stroke="#FFF1D7" stroke-linecap="round" stroke-width="1.2"/>
   <path d="M67 101c7 6 19 6 26 0" stroke="#D9DEE7" stroke-linecap="round" stroke-width="2.5"/>
   <path d="M42 96c-8 2-13 8-13 16v5" stroke="url(#amber)" stroke-linecap="round" stroke-width="4"/>
   <circle cx="29" cy="120" r="5" fill="#11151B" stroke="url(#amber)" stroke-width="2"/>
