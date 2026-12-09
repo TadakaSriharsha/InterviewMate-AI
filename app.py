@@ -1085,7 +1085,23 @@ def login_required(function):
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+    connection = get_db()
+    try:
+        platform_stats = connection.execute(
+            """SELECT
+                   (SELECT COUNT(*) FROM users) AS candidate_count,
+                   COUNT(*) AS completed_interviews,
+                   ROUND(AVG(score)) AS average_score
+               FROM interview_sessions"""
+        ).fetchone()
+    finally:
+        connection.close()
+
+    return render_template(
+        "index.html",
+        platform_stats=platform_stats,
+        roles=ROLES
+    )
 
 
 @app.route("/register", methods=["GET", "POST"])
