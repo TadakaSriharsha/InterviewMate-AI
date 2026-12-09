@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Practice role-specific interview questions, improve your answers, and track your preparation with InterviewMate AI.">
     <title>InterviewMate AI · Your personal interview coach</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
@@ -13,8 +14,12 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="lp-header">
         <a class="lp-logo" href="/" aria-label="InterviewMate AI home">
-            <span class="brand-mark">IM</span>
-            <span>InterviewMate <b>AI</b></span>
+            <img class="brand-mark logo-symbol" src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="">
+            <span class="brand-copy">
+                <span class="brand-wordmark">Interview<span>Mate</span></span>
+                <span class="brand-ai-badge">AI</span>
+                <small class="brand-tagline">Practice · Improve · Excel</small>
+            </span>
         </a>
         <nav class="lp-nav" aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
@@ -206,7 +211,14 @@
     </main>
 
     <footer class="lp-footer">
-        <a class="lp-logo" href="/"><span class="brand-mark">IM</span><span>InterviewMate <b>AI</b></span></a>
+        <a class="lp-logo" href="/" aria-label="InterviewMate AI home">
+            <img class="brand-mark logo-symbol" src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="">
+            <span class="brand-copy">
+                <span class="brand-wordmark">Interview<span>Mate</span></span>
+                <span class="brand-ai-badge">AI</span>
+                <small class="brand-tagline">Practice · Improve · Excel</small>
+            </span>
+        </a>
         <p>Thoughtful practice for your next interview.</p>
         <a href="{{ url_for('login') if not session.get('user_id') else url_for('dashboard') }}">{{ 'Sign in' if not session.get('user_id') else 'Open workspace' }}</a>
     </footer>

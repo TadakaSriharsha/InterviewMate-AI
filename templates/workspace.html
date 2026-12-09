@@ -4,12 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }} · InterviewMate AI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
 <body class="app-shell {{ theme_class }}">
     <aside class="sidebar">
-        <a class="brand" href="/dashboard"><span class="brand-mark">IM</span><span>InterviewMate <b>AI</b></span></a>
+        <a class="brand" href="/dashboard" aria-label="InterviewMate AI dashboard">
+            <img class="brand-mark logo-symbol" src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="">
+            <span class="brand-copy">
+                <span class="brand-wordmark">Interview<span>Mate</span></span>
+                <span class="brand-ai-badge">AI</span>
+                <small class="brand-tagline">Practice · Improve · Excel</small>
+            </span>
+        </a>
         <nav class="side-nav">
             <a class="{{ 'active' if active == 'dashboard' else '' }}" href="/dashboard"><span>⌂</span> Dashboard</a>
             <a class="{{ 'active' if active == 'studio' else '' }}" href="/studio"><span>◉</span> Mock Interview</a>
