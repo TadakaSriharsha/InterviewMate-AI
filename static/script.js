@@ -21,6 +21,25 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    const sphereScene = document.querySelector(".lp-sphere-scene");
+    if (
+        sphereScene &&
+        window.matchMedia("(pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+        sphereScene.addEventListener("pointermove", function (event) {
+            const bounds = sphereScene.getBoundingClientRect();
+            const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+            const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+            sphereScene.style.setProperty("--pointer-x", `${horizontal * 14}deg`);
+            sphereScene.style.setProperty("--pointer-y", `${vertical * -14}deg`);
+        });
+        sphereScene.addEventListener("pointerleave", function () {
+            sphereScene.style.setProperty("--pointer-x", "0deg");
+            sphereScene.style.setProperty("--pointer-y", "0deg");
+        });
+    }
+
     document.querySelectorAll(".save-question").forEach(function (button) {
         button.addEventListener("click", async function () {
             const form = new URLSearchParams({
