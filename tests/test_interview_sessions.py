@@ -37,6 +37,28 @@ class InterviewSessionTests(unittest.TestCase):
         if os.path.exists(self.database_path):
             os.remove(self.database_path)
 
+    def test_landing_page_shows_real_platform_statistics_and_existing_tracks(self):
+        connection = database.get_db()
+        connection.execute(
+            """INSERT INTO interview_sessions
+               (user_id, role, difficulty, question_count, score, completed_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (1, "Python Developer", "Intermediate", 5, 84, "2026-12-01 10:00:00")
+        )
+        connection.commit()
+        connection.close()
+
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Your Next Interview.", response.data)
+        self.assertIn(b"Your Best Performance.", response.data)
+        self.assertIn(b"1</strong><span>candidate accounts", response.data)
+        self.assertIn(b"1</strong><span>interviews completed", response.data)
+        self.assertIn(b"84</strong><span>average score", response.data)
+        self.assertIn(b"Python Developer", response.data)
+        self.assertIn(b"Animated glowing orange InterviewMate AI sphere", response.data)
+
     def test_saved_theme_is_rendered_across_authenticated_pages(self):
         response = self.client.post(
             "/settings",
