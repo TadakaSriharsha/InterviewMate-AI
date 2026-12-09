@@ -144,7 +144,7 @@
                     <p>Paste text for a skill-keyword comparison and practical preparation suggestions.</p>
                     <span class="lp-card-link">Prepare for a role <b aria-hidden="true">↗</b></span>
                 </a>
-                <a class="lp-feature-card" href="{{ url_for('questions') if session.get('user_id') else start_url }}">
+                <a class="lp-feature-card" href="{{ url_for('question_library') if session.get('user_id') else start_url }}">
                     <span class="lp-feature-icon lp-icon-cyan">?</span>
                     <h3>Question library</h3>
                     <p>Search sample questions, view explanations, and save useful prompts to your account.</p>
