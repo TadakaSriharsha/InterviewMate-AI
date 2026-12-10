@@ -8,15 +8,18 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db, init_db
 from dashboard_analytics import build_dashboard_analytics
 from functools import lru_cache, wraps
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import json
 import os
 import random
 import smtplib
+import threading
 import urllib.error
 import urllib.request
 import csv
 import io
+import uuid
 from email.mime.text import MIMEText
 
 load_dotenv()
@@ -34,6 +37,33 @@ app.config["SESSION_COOKIE_SECURE"] = (
 )
 
 OTP_EXPIRY_MINUTES = 10
+feedback_jobs = {}
+feedback_jobs_lock = threading.Lock()
+feedback_executor = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="interview-feedback"
+)
+
+
+def _run_feedback_job(job_id, user_id, questions, answers, role, difficulty, mode, company):
+    try:
+        evaluations, source, note = evaluate_interview_answers(
+            questions, answers, role, difficulty, mode, company
+        )
+    except (TypeError, ValueError, RuntimeError, TimeoutError, urllib.error.URLError) as error:
+        app.logger.exception("Background interview feedback failed: %s", error)
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id)
+            if job and job["user_id"] == user_id:
+                job.update(status="failed", message="Feedback could not be generated.")
+        return
+
+    with feedback_jobs_lock:
+        job = feedback_jobs.get(job_id)
+        if job and job["user_id"] == user_id:
+            job.update(
+                status="complete", evaluations=evaluations,
+                evaluation_source=source, evaluation_note=note,
+            )
 
 
 @app.context_processor
@@ -1950,6 +1980,12 @@ def submit_answer():
             app.logger.warning("AI follow-up generation is unavailable: %s", error)
             flash("The AI follow-up could not be generated; continuing with the interview.")
 
+    if (
+        session["question_index"] >= len(session.get("interview_questions", []))
+        and request.form.get("background_feedback") == "true"
+    ):
+        return redirect(url_for("result", background="1"))
+
     return redirect(url_for("interview"))
 
 
@@ -1969,9 +2005,64 @@ def result():
     ):
         return redirect(url_for("dashboard"))
 
-    evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
-        questions, answers, role, difficulty, interview_mode, company
-    )
+    if request.args.get("background") == "1":
+        job_id = session.get("feedback_job_id")
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id) if job_id else None
+            if not job or job["user_id"] != session["user_id"]:
+                job_id = str(uuid.uuid4())
+                feedback_jobs[job_id] = {
+                    "user_id": session["user_id"],
+                    "status": "pending",
+                    "message": "Preparing your personalized feedback.",
+                }
+                session["feedback_job_id"] = job_id
+                feedback_executor.submit(
+                    _run_feedback_job, job_id, session["user_id"],
+                    list(questions), list(answers), role, difficulty,
+                    interview_mode, company,
+                )
+        return render_template(
+            "feedback_loading.html",
+            job_id=job_id,
+            status_url=url_for("feedback_job_status", job_id=job_id),
+        )
+
+    job_id = request.args.get("job")
+    if job_id:
+        if session.get("feedback_job_id") != job_id:
+            return redirect(url_for("dashboard"))
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id)
+            job = dict(job) if job and job["user_id"] == session["user_id"] else None
+        if not job:
+            return redirect(url_for("dashboard"))
+        if job["status"] == "pending":
+            return render_template(
+                "feedback_loading.html",
+                job_id=job_id,
+                status_url=url_for("feedback_job_status", job_id=job_id),
+            )
+        if job["status"] == "failed":
+            with feedback_jobs_lock:
+                feedback_jobs.pop(job_id, None)
+            session.pop("feedback_job_id", None)
+            return render_template(
+                "feedback_loading.html",
+                job_id="",
+                status_url="",
+                error=job["message"],
+            )
+        evaluations = job["evaluations"]
+        evaluation_source = job["evaluation_source"]
+        evaluation_note = job["evaluation_note"]
+        with feedback_jobs_lock:
+            feedback_jobs.pop(job_id, None)
+        session.pop("feedback_job_id", None)
+    else:
+        evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
+            questions, answers, role, difficulty, interview_mode, company
+        )
     scores = [item["score"] for item in evaluations]
     feedback_list = [item["feedback"] for item in evaluations]
     dimension_scores = [item["dimensions"] for item in evaluations]
@@ -2056,6 +2147,27 @@ def result():
         evaluation_source=evaluation_source,
         evaluation_note=evaluation_note
     )
+
+
+@app.route("/api/feedback/status/<job_id>")
+@login_required
+def feedback_job_status(job_id):
+    if session.get("feedback_job_id") != job_id:
+        return jsonify(error="Feedback job not found."), 404
+    with feedback_jobs_lock:
+        job = feedback_jobs.get(job_id)
+        if not job or job["user_id"] != session["user_id"]:
+            return jsonify(error="Feedback job not found."), 404
+        status = job["status"]
+
+    response = {"status": status}
+    if status == "complete":
+        response["result_url"] = url_for("result", job=job_id)
+    elif status == "failed":
+        response["message"] = job["message"]
+    else:
+        response["message"] = job["message"]
+    return jsonify(response)
 
 
 QUESTION_LIBRARY = [
