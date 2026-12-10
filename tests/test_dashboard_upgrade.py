@@ -1,7 +1,10 @@
 import json
 import os
 import tempfile
+import threading
+import time
 import unittest
+from unittest.mock import patch
 from datetime import date
 
 import app as interviewmate
@@ -66,6 +69,7 @@ class DashboardUpgradeTests(unittest.TestCase):
         self.assertEqual(result["weakest_area"], "Problem-solving")
         self.assertEqual(result["weakest_score"], 55.0)
         self.assertEqual(result["recommendation_url"], "/coding")
+        self.assertEqual(result["stats"]["interview_count"], 2)
 
     def test_dashboard_analytics_endpoint_is_authenticated_and_user_scoped(self):
         connection = database.get_db()
@@ -116,6 +120,70 @@ class DashboardUpgradeTests(unittest.TestCase):
         self.assertTrue(response.data.startswith(b"%PDF"))
         self.assertEqual(response.mimetype, "application/pdf")
         self.assertNotIn(b"Other Account Private", response.data)
+
+    def test_async_feedback_reports_live_status_then_preserves_result_page(self):
+        with self.client.session_transaction() as browser_session:
+            browser_session.update({
+                "role": "Python Developer",
+                "difficulty": "Beginner",
+                "interview_mode": "Technical",
+                "company": "",
+                "interview_questions": ["How would you make a Python API reliable?"],
+                "answers": ["I would add tests and monitor the API."],
+                "question_index": 1,
+                "started_at": "2026-12-10T10:00:00",
+            })
+
+        evaluation = {
+            "score": 70,
+            "feedback": "Clear and concise.",
+            "dimensions": {
+                "Technical accuracy": 70,
+                "Topic understanding": 70,
+                "Problem-solving": 70,
+                "Communication clarity": 70,
+                "Relevance": 70,
+                "Completeness": 70,
+            },
+            "strengths": [],
+            "suggestions": [],
+            "improvement_areas": [],
+            "missing_concepts": [],
+            "correct_explanation": "",
+            "stronger_answer": "",
+        }
+        work_started = threading.Event()
+        release_work = threading.Event()
+
+        def delayed_evaluation(*_args):
+            work_started.set()
+            release_work.wait(timeout=2)
+            return [evaluation], "AI rubric", "Scores use the six-dimension rubric."
+
+        with patch.object(
+            interviewmate, "evaluate_interview_answers", side_effect=delayed_evaluation
+        ):
+            loading = self.client.get("/result?background=1")
+            self.assertEqual(loading.status_code, 200)
+            self.assertIn(b"Preparing your feedback", loading.data)
+            self.assertTrue(work_started.wait(timeout=1))
+            with self.client.session_transaction() as browser_session:
+                job_id = browser_session["feedback_job_id"]
+            status_url = "/api/feedback/status/{}".format(job_id)
+            pending = self.client.get(status_url)
+            self.assertEqual(pending.json["status"], "pending")
+            release_work.set()
+
+            for _ in range(50):
+                status = self.client.get(status_url)
+                if status.json["status"] == "complete":
+                    break
+                time.sleep(0.02)
+            self.assertEqual(status.json["status"], "complete")
+            result = self.client.get(status.json["result_url"])
+
+        self.assertEqual(result.status_code, 200)
+        self.assertIn(b"Your interview results", result.data)
 
 
 if __name__ == "__main__":
