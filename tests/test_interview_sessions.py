@@ -58,6 +58,8 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertIn(b"84</strong><span>average score", response.data)
         self.assertIn(b"Python Developer", response.data)
         self.assertIn(b"Animated glowing orange InterviewMate AI sphere", response.data)
+        self.assertIn(b'id="page-loader"', response.data)
+        self.assertIn(b'class="three-hero-canvas"', response.data)
 
     def test_saved_theme_is_rendered_across_authenticated_pages(self):
         response = self.client.post(

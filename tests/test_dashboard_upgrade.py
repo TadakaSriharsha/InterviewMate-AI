@@ -95,6 +95,8 @@ class DashboardUpgradeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["score_trend"][0]["score"], 82.0)
         self.assertEqual(response.json["score_trend"][0]["interviews"], 1)
+        self.assertEqual(response.json["stats"]["interview_count"], 1)
+        self.assertEqual(response.json["streak"], 1)
 
         anonymous_client = interviewmate.app.test_client()
         self.assertEqual(anonymous_client.get("/api/dashboard/analytics").status_code, 302)
