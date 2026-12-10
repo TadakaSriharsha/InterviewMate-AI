@@ -1,3 +1,5 @@
+"""Focused coverage for dashboard analytics, exports, and async feedback."""
+
 import json
 import os
 import tempfile

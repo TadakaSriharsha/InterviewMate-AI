@@ -52,8 +52,7 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
         session_frame["completed_day"] = pd.to_datetime(
             session_frame["completed_at"], errors="coerce"
         ).dt.date
-        valid_sessions = session_frame.dropna(subset=["completed_day"]).copy()
-        all_interviews = valid_sessions[valid_sessions["role"] != "Daily Challenge"]
+        all_interviews = session_frame[session_frame["role"] != "Daily Challenge"]
         if not all_interviews.empty:
             scores = pd.to_numeric(all_interviews["score"], errors="coerce").dropna()
             summary = {
@@ -61,6 +60,7 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
                 "average_score": round(float(scores.mean()), 1) if not scores.empty else 0.0,
                 "best_score": int(scores.max()) if not scores.empty else 0,
             }
+        valid_sessions = session_frame.dropna(subset=["completed_day"]).copy()
         active_days = set(valid_sessions["completed_day"])
         recent_sessions = valid_sessions[
             (valid_sessions["completed_day"] >= start_day)

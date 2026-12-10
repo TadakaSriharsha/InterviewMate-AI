@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let value = 0;
         let tipIndex = 0;
         let interval;
+        let tipInterval;
         const setProgress = function (nextValue) {
             value = Math.min(100, nextValue);
             if (progressFill) progressFill.style.width = `${value}%`;
@@ -36,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
             interval = window.setInterval(function () {
                 setProgress(Math.min(92, value + Math.max(1, (92 - value) * 0.12)));
             }, 45);
-            window.setInterval(function () {
+            tipInterval = window.setInterval(function () {
                 tipIndex = (tipIndex + 1) % tips.length;
                 if (tip) tip.textContent = tips[tipIndex];
             }, 1800);
@@ -45,6 +46,10 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             loader.setAttribute("aria-hidden", "true");
         }
+        window.addEventListener("pagehide", function () {
+            window.clearInterval(interval);
+            window.clearInterval(tipInterval);
+        }, {once: true});
 
         document.querySelectorAll('a[href]').forEach(function (link) {
             link.addEventListener("click", function (event) {
@@ -65,6 +70,19 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
     }
+
+    document.querySelectorAll("[data-counter-value]").forEach(function (counter) {
+        const target = Number(counter.textContent);
+        if (!Number.isFinite(target) || reducedMotion) return;
+        const startedAt = performance.now();
+        const duration = 650;
+        const animate = function (now) {
+            const progress = Math.min(1, (now - startedAt) / duration);
+            counter.textContent = String(Math.round(target * (1 - Math.pow(1 - progress, 3))));
+            if (progress < 1) window.requestAnimationFrame(animate);
+        };
+        window.requestAnimationFrame(animate);
+    });
 
     const themeButton = document.querySelector(".theme-toggle");
     const updateThemeButton = function () {

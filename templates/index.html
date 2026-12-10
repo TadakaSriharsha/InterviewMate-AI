@@ -78,9 +78,9 @@
         </section>
 
         <section class="lp-live-stats" aria-label="Live platform statistics">
-            <div><strong>{{ platform_stats.candidate_count }}</strong><span>candidate accounts</span></div>
-            <div><strong>{{ platform_stats.completed_interviews }}</strong><span>interviews completed</span></div>
-            <div><strong>{{ roles|length }}</strong><span>curated interview tracks</span></div>
+            <div><strong data-counter-value>{{ platform_stats.candidate_count }}</strong><span>candidate accounts</span></div>
+            <div><strong data-counter-value>{{ platform_stats.completed_interviews }}</strong><span>interviews completed</span></div>
+            <div><strong data-counter-value>{{ roles|length }}</strong><span>curated interview tracks</span></div>
             <div><strong>{% if platform_stats.average_score is not none %}{{ platform_stats.average_score }}{% else %}—{% endif %}</strong><span>average score{% if platform_stats.average_score is not none %} / 100{% endif %}</span></div>
         </section>
 
