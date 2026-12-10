@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - InterviewMate AI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+    <script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
 </head>
 <body class="{{ theme_class }}">
+{% include "_loading_overlay.html" %}
 
 <div class="form-container">
     <h1>Create Account</h1>

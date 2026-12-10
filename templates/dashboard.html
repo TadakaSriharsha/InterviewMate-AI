@@ -4,12 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard · InterviewMate AI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
 </head>
 <body class="app-shell {{ theme_class }}">
+    {% include "_loading_overlay.html" %}
     <aside class="sidebar">
-        <a class="brand" href="/dashboard"><span class="brand-mark">IM</span><span>InterviewMate <b>AI</b></span></a>
+        <a class="brand" href="/dashboard" aria-label="InterviewMate AI dashboard">
+            <img class="brand-mark logo-symbol" src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="">
+            <span class="brand-copy">
+                <span class="brand-wordmark">Interview<span>Mate</span></span>
+                <span class="brand-ai-badge">AI</span>
+                <small class="brand-tagline">Practice · Improve · Excel</small>
+            </span>
+        </a>
         <nav class="side-nav">
             <a class="active" href="/dashboard"><span>⌂</span> Dashboard</a>
             <a href="/studio"><span>◉</span> Mock Interview</a>
@@ -33,7 +45,7 @@
         <header class="app-header">
             <button class="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
             <div><p class="eyebrow">MONDAY OVERVIEW</p><h1>Welcome back, {{ name.split()[0] }} <span>👋</span></h1></div>
-            <div class="header-actions"><a class="icon-button" href="/challenge" title="Daily challenge">⚡</a><div class="profile-chip"><span>{{ name[0]|upper }}</span><div><strong>{{ name }}</strong><small>Level {{ level }}</small></div></div></div>
+            <div class="header-actions"><a class="icon-button" href="/challenge" title="Daily challenge" aria-label="Daily challenge">⚡</a><button class="icon-button theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false" title="Toggle color theme">◐</button><div class="profile-chip"><span>{{ name[0]|upper }}</span><div><strong>{{ name }}</strong><small>Level {{ level }}</small></div></div></div>
         </header>
 
         {% with messages = get_flashed_messages() %}
@@ -58,9 +70,10 @@
 
         <section class="metric-grid">
             <article class="metric-card readiness"><div class="metric-icon">◎</div><div><p>Average interview score</p><strong>{{ stats.average_score or 0 }}<small>/100</small></strong></div><div class="mini-ring" style="--score: {{ stats.average_score or 0 }}"><span>{{ stats.average_score or 0 }}%</span></div></article>
-            <article class="metric-card"><div class="metric-icon violet">✓</div><div><p>Interviews completed</p><strong>{{ interview_count }}</strong><small>Completed mock sessions</small></div></article>
+            <article class="metric-card"><div class="metric-icon violet">✓</div><div><p>Interviews completed</p><strong data-counter-value>{{ interview_count }}</strong><small>Completed mock sessions</small></div></article>
             <article class="metric-card"><div class="metric-icon cyan">◷</div><div><p>Practice time</p><strong>{{ practice_time }}</strong><small>{{ practice_time_note }}</small></div></article>
-            <article class="metric-card"><div class="metric-icon amber">⚡</div><div><p>Learning streak</p><strong>{{ streak }} <small>days</small></strong><small>Keep a gentle, steady pace</small></div></article>
+            <article class="metric-card"><div class="metric-icon amber streak-flame" aria-hidden="true">🔥</div><div><p>Learning streak</p><strong>{{ streak }} <small>days</small></strong><small>Keep a gentle, steady pace</small></div></article>
+            <article class="metric-card weekly-goal-card"><div class="metric-icon violet">◎</div><div><p>Weekly goal</p><strong>{{ weekly_interview_count }}<small>/{{ weekly_goal }}</small></strong><small>{{ [weekly_goal - weekly_interview_count, 0]|max }} to go this week</small><span class="goal-track" role="progressbar" aria-label="Weekly interview goal" aria-valuemin="0" aria-valuemax="{{ weekly_goal }}" aria-valuenow="{{ [weekly_interview_count, weekly_goal]|min }}"><i style="--goal-progress: {{ [weekly_interview_count * 100 // weekly_goal, 100]|min }}%"></i></span></div></article>
         </section>
 
         <section class="dashboard-grid">
@@ -80,6 +93,37 @@
             </article>
             <article class="panel challenge-card">
                 <p class="eyebrow">DAILY CHALLENGE</p><div class="challenge-orbit">⚡</div><h2>One question. One strong answer.</h2><p>Practice today’s interview prompt and earn XP.</p><a class="button" href="/challenge">Start challenge</a>
+            </article>
+        </section>
+
+        <section class="dashboard-grid insight-grid" aria-label="Performance insights">
+            <article class="panel insight-panel">
+                <div class="panel-heading"><div><p class="eyebrow">SCORE TREND</p><h2>Your progress over 30 days</h2></div><span class="level-badge">Session average</span></div>
+                <div class="chart-loading" data-chart-skeleton>Preparing your score trend…</div>
+                <div class="chart-wrap"><canvas id="score-trend-chart" role="img" aria-label="Line chart of average interview scores over the last 30 days"></canvas></div>
+            </article>
+            <article class="panel insight-panel">
+                <div class="panel-heading"><div><p class="eyebrow">ANSWER RUBRIC</p><h2>Six-dimension profile</h2></div></div>
+                <div class="chart-loading" data-chart-skeleton>Preparing your rubric profile…</div>
+                <div class="chart-wrap radar-wrap"><canvas id="rubric-radar-chart" role="img" aria-label="Radar chart showing average scores for six answer dimensions"></canvas></div>
+            </article>
+        </section>
+
+        <section class="dashboard-grid lower insight-grid">
+            <article class="panel insight-panel activity-panel">
+                <div class="panel-heading"><div><p class="eyebrow">PRACTICE CONSISTENCY</p><h2>Your activity</h2></div><span class="level-badge">Last 12 weeks</span></div>
+                <p class="activity-legend"><span>Less</span><i></i><i></i><i></i><i></i><i></i><span>More</span></p>
+                <div class="activity-heatmap" id="activity-heatmap" role="img" aria-label="Interview activity heatmap for the last twelve weeks"></div>
+            </article>
+            <article class="panel insight-panel weak-area-panel">
+                <div class="panel-heading"><div><p class="eyebrow">YOUR NEXT STEP</p><h2>Recommended practice</h2></div><span class="recommendation-mark" aria-hidden="true">✦</span></div>
+                {% if dashboard_analytics.weakest_area %}
+                <p>Your current focus area is <strong>{{ dashboard_analytics.weakest_area }}</strong> at an average of {{ dashboard_analytics.weakest_score }}/100.</p>
+                <a class="button" href="{{ dashboard_analytics.recommendation_url }}">Practice {{ dashboard_analytics.weakest_area }} <span aria-hidden="true">→</span></a>
+                {% else %}
+                <p>Complete an interview with saved rubric feedback to discover the dimension that will benefit most from practice.</p>
+                <a class="button" href="/studio">Start a mock interview <span aria-hidden="true">→</span></a>
+                {% endif %}
             </article>
         </section>
 
@@ -108,12 +152,36 @@
 
         <section class="dashboard-grid lower">
             <article class="panel recent-panel">
-                <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Interview sessions</h2></div><a href="/history">View all</a></div>
-                {% if history %}{% for item in history[:4] %}<div class="recent-row"><div class="recent-icon">◉</div><div><strong>{{ item.role }}</strong><small>{{ item.completed_at }} · {{ item.question_count }} questions</small></div><span class="level-badge">{{ item.difficulty }}</span><strong>{{ item.score }}/100</strong></div>{% endfor %}{% else %}<div class="empty-state"><h3>No sessions yet</h3><p>Your latest interview results will appear here.</p></div>{% endif %}
+                <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Interview sessions</h2></div><a href="/dashboard/report.pdf" class="report-link" download="interviewmate-progress-report.pdf">Download progress PDF</a></div>
+                {% if history %}
+                <div class="session-filters" role="search">
+                    <label class="sr-only" for="session-search">Search sessions</label>
+                    <input id="session-search" type="search" placeholder="Search role or difficulty">
+                    <label class="sr-only" for="session-role">Filter by interview track</label>
+                    <select id="session-role"><option value="">All tracks</option>{% for role in roles %}<option>{{ role }}</option>{% endfor %}</select>
+                    <label class="sr-only" for="session-difficulty">Filter by difficulty</label>
+                    <select id="session-difficulty"><option value="">All difficulties</option>{% for difficulty in difficulties %}<option>{{ difficulty }}</option>{% endfor %}</select>
+                </div>
+                <div class="session-table-wrap"><table class="session-table">
+                    <thead><tr><th scope="col">Interview</th><th scope="col">Questions</th><th scope="col">Score</th><th scope="col">Completed</th></tr></thead>
+                    <tbody id="session-table-body">
+                    {% for item in history %}
+                    <tr class="session-entry" data-role="{{ item.role|lower }}" data-difficulty="{{ item.difficulty|lower }}">
+                        <th scope="row"><span>{{ item.role }}</span><small>{{ item.difficulty }}</small></th>
+                        <td>{{ item.question_count }}</td><td><strong>{{ item.score }}</strong><small>/100</small></td>
+                        <td>{{ item.completed_at }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+                <p class="filter-empty" id="session-empty" hidden>No sessions match those filters.</p>
+                {% else %}
+                <div class="empty-state premium-empty"><img src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="" loading="lazy"><h3>Your progress starts here</h3><p>Complete a mock interview to see scores, feedback, and your practice history.</p><a class="button" href="/studio">Start a mock interview</a></div>
+                {% endif %}
             </article>
             <article class="panel recommendations">
-                <div class="panel-heading"><div><p class="eyebrow">PERSONALIZED</p><h2>Recommended practice</h2></div></div>
-                {% if role_counts %}{% for item in role_counts %}<a href="/studio"><span>{{ loop.index }}</span><div><strong>{{ item.role }}</strong><small>Average {{ item.avg_score }}/100</small></div><b>→</b></a>{% endfor %}{% else %}<a href="/answer-studio"><span>1</span><div><strong>Answer structure</strong><small>Build a clear, evidence-based response</small></div><b>→</b></a><a href="/questions"><span>2</span><div><strong>Behavioral questions</strong><small>Practice the STAR framework</small></div><b>→</b></a>{% endif %}
+                <div class="panel-heading"><div><p class="eyebrow">KEEP GROWING</p><h2>Career tracks</h2></div></div>
+                {% if role_counts %}{% for item in role_counts %}<a href="/studio"><span>{{ loop.index }}</span><div><strong>{{ item.role }}</strong><small>Average {{ item.avg_score }}/100</small></div><b>→</b></a>{% endfor %}{% else %}<a href="/studio"><span>1</span><div><strong>Choose a practice track</strong><small>Start with the role you want</small></div><b>→</b></a>{% endif %}
             </article>
         </section>
 
@@ -127,5 +195,6 @@
             </div>
         </section>
     </main>
+    <script id="dashboard-analytics" type="application/json">{{ dashboard_analytics|tojson }}</script>
 </body>
 </html>

@@ -6,16 +6,20 @@ from flask import (
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db, init_db
+from dashboard_analytics import build_dashboard_analytics
 from functools import lru_cache, wraps
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import json
 import os
 import random
 import smtplib
+import threading
 import urllib.error
 import urllib.request
 import csv
 import io
+import uuid
 from email.mime.text import MIMEText
 
 load_dotenv()
@@ -33,6 +37,33 @@ app.config["SESSION_COOKIE_SECURE"] = (
 )
 
 OTP_EXPIRY_MINUTES = 10
+feedback_jobs = {}
+feedback_jobs_lock = threading.Lock()
+feedback_executor = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="interview-feedback"
+)
+
+
+def _run_feedback_job(job_id, user_id, questions, answers, role, difficulty, mode, company):
+    try:
+        evaluations, source, note = evaluate_interview_answers(
+            questions, answers, role, difficulty, mode, company
+        )
+    except (TypeError, ValueError, RuntimeError, TimeoutError, urllib.error.URLError) as error:
+        app.logger.exception("Background interview feedback failed: %s", error)
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id)
+            if job and job["user_id"] == user_id:
+                job.update(status="failed", message="Feedback could not be generated.")
+        return
+
+    with feedback_jobs_lock:
+        job = feedback_jobs.get(job_id)
+        if job and job["user_id"] == user_id:
+            job.update(
+                status="complete", evaluations=evaluations,
+                evaluation_source=source, evaluation_note=note,
+            )
 
 
 @app.context_processor
@@ -1315,7 +1346,16 @@ def dashboard():
     history = connection.execute(
         """SELECT * FROM interview_sessions
            WHERE user_id = ? AND role != 'Daily Challenge'
-           ORDER BY completed_at DESC, id DESC LIMIT 5""",
+           ORDER BY completed_at DESC, id DESC LIMIT 50""",
+        (session["user_id"],)
+    ).fetchall()
+    analytics_sessions = connection.execute(
+        """SELECT id, role, score, completed_at FROM interview_sessions
+           WHERE user_id = ? ORDER BY completed_at""",
+        (session["user_id"],)
+    ).fetchall()
+    analytics_answers = connection.execute(
+        """SELECT evaluation_json FROM interviews WHERE user_id = ?""",
         (session["user_id"],)
     ).fetchall()
 
@@ -1371,6 +1411,9 @@ def dashboard():
 
     connection.close()
 
+    dashboard_analytics = build_dashboard_analytics(
+        analytics_sessions, analytics_answers
+    )
     answer_count = stats["answer_count"] or 0
     average_score = stats["average_score"] or 0
     tracked_seconds = stats["tracked_seconds"] or 0
@@ -1467,8 +1510,151 @@ def dashboard():
         weekly_interview_count=weekly_interview_count,
         weekly_average_score=weekly_average_score,
         weekly_comparison=weekly_comparison,
+        weekly_goal=5,
         role_counts=role_counts,
-        preferences=preferences
+        preferences=preferences,
+        dashboard_analytics=dashboard_analytics,
+    )
+
+
+def _dashboard_analytics_for_user(user_id):
+    connection = get_db()
+    try:
+        sessions = connection.execute(
+            """SELECT id, role, score, completed_at FROM interview_sessions
+               WHERE user_id = ? ORDER BY completed_at""",
+            (user_id,)
+        ).fetchall()
+        answers = connection.execute(
+            "SELECT evaluation_json FROM interviews WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+    finally:
+        connection.close()
+    return build_dashboard_analytics(sessions, answers)
+
+
+@app.route("/api/dashboard/analytics")
+@login_required
+def dashboard_analytics_api():
+    return jsonify(_dashboard_analytics_for_user(session["user_id"]))
+
+
+@app.route("/dashboard/report.pdf")
+@login_required
+def dashboard_report():
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import inch
+    from reportlab.platypus import (
+        Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    )
+    from xml.sax.saxutils import escape
+
+    connection = get_db()
+    try:
+        sessions = connection.execute(
+            """SELECT role, difficulty, question_count, score, completed_at
+               FROM interview_sessions
+               WHERE user_id = ? AND role != 'Daily Challenge'
+               ORDER BY completed_at DESC, id DESC LIMIT 100""",
+            (session["user_id"],)
+        ).fetchall()
+        stats = connection.execute(
+            """SELECT COUNT(*) AS count, ROUND(AVG(score), 1) AS average,
+                      MAX(score) AS best
+               FROM interview_sessions
+               WHERE user_id = ? AND role != 'Daily Challenge'""",
+            (session["user_id"],)
+        ).fetchone()
+        answers = connection.execute(
+            "SELECT evaluation_json FROM interviews WHERE user_id = ?",
+            (session["user_id"],)
+        ).fetchall()
+    finally:
+        connection.close()
+
+    analytics = build_dashboard_analytics(sessions, answers)
+    output = io.BytesIO()
+    document = SimpleDocTemplate(
+        output, pagesize=letter, rightMargin=0.65 * inch,
+        leftMargin=0.65 * inch, topMargin=0.65 * inch,
+        bottomMargin=0.65 * inch,
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
+        textColor=colors.HexColor("#9a4f20"), spaceAfter=8,
+    )
+    story = [
+        Paragraph("InterviewMate AI · Progress report", title_style),
+        Paragraph("Prepared for {}".format(escape(session["name"])), styles["Normal"]),
+        Paragraph("Generated {}".format(date.today().strftime("%B %d, %Y")), styles["Normal"]),
+        Spacer(1, 16),
+    ]
+    summary = [
+        ["Completed interviews", "Average score", "Best score"],
+        [
+            str(stats["count"] or 0),
+            "{}/100".format(stats["average"] or 0),
+            "{}/100".format(stats["best"] or 0),
+        ],
+    ]
+    story.append(Table(summary, colWidths=[2.1 * inch] * 3, hAlign="LEFT"))
+    story.append(Spacer(1, 16))
+    story.append(Paragraph("Rubric overview", styles["Heading2"]))
+    rubric_rows = [["Dimension", "Average score"]]
+    rubric_rows.extend([
+        [dimension, "{}/100".format(score) if score is not None else "Not enough data"]
+        for dimension, score in analytics["rubric"].items()
+    ])
+    rubric_table = Table(rubric_rows, colWidths=[3.5 * inch, 2.8 * inch])
+    rubric_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f5e8dc")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#583317")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#ded5cd")),
+        ("PADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.extend([rubric_table, Spacer(1, 16)])
+    if analytics["weakest_area"]:
+        story.append(Paragraph(
+            "Recommended focus: {} (average {} / 100).".format(
+                escape(analytics["weakest_area"]), analytics["weakest_score"]
+            ),
+            styles["BodyText"],
+        ))
+    story.extend([Spacer(1, 14), Paragraph("Recent sessions", styles["Heading2"])])
+    session_rows = [["Role", "Difficulty", "Questions", "Score", "Completed"]]
+    session_rows.extend([
+        [
+            Paragraph(escape(item["role"]), styles["BodyText"]),
+            escape(item["difficulty"]),
+            str(item["question_count"]),
+            "{}/100".format(item["score"]),
+            escape(str(item["completed_at"] or "")),
+        ]
+        for item in sessions
+    ])
+    if len(session_rows) == 1:
+        session_rows.append(["No sessions yet", "", "", "", ""])
+    session_table = Table(
+        session_rows, repeatRows=1,
+        colWidths=[1.8 * inch, 1.05 * inch, 0.75 * inch, 0.75 * inch, 1.95 * inch],
+    )
+    session_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f5e8dc")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#ded5cd")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(session_table)
+    document.build(story)
+    return Response(
+        output.getvalue(),
+        mimetype="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=interviewmate-progress-report.pdf"},
     )
 
 
@@ -1794,6 +1980,12 @@ def submit_answer():
             app.logger.warning("AI follow-up generation is unavailable: %s", error)
             flash("The AI follow-up could not be generated; continuing with the interview.")
 
+    if (
+        session["question_index"] >= len(session.get("interview_questions", []))
+        and request.form.get("background_feedback") == "true"
+    ):
+        return redirect(url_for("result", background="1"))
+
     return redirect(url_for("interview"))
 
 
@@ -1813,9 +2005,64 @@ def result():
     ):
         return redirect(url_for("dashboard"))
 
-    evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
-        questions, answers, role, difficulty, interview_mode, company
-    )
+    if request.args.get("background") == "1":
+        job_id = session.get("feedback_job_id")
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id) if job_id else None
+            if not job or job["user_id"] != session["user_id"]:
+                job_id = str(uuid.uuid4())
+                feedback_jobs[job_id] = {
+                    "user_id": session["user_id"],
+                    "status": "pending",
+                    "message": "Preparing your personalized feedback.",
+                }
+                session["feedback_job_id"] = job_id
+                feedback_executor.submit(
+                    _run_feedback_job, job_id, session["user_id"],
+                    list(questions), list(answers), role, difficulty,
+                    interview_mode, company,
+                )
+        return render_template(
+            "feedback_loading.html",
+            job_id=job_id,
+            status_url=url_for("feedback_job_status", job_id=job_id),
+        )
+
+    job_id = request.args.get("job")
+    if job_id:
+        if session.get("feedback_job_id") != job_id:
+            return redirect(url_for("dashboard"))
+        with feedback_jobs_lock:
+            job = feedback_jobs.get(job_id)
+            job = dict(job) if job and job["user_id"] == session["user_id"] else None
+        if not job:
+            return redirect(url_for("dashboard"))
+        if job["status"] == "pending":
+            return render_template(
+                "feedback_loading.html",
+                job_id=job_id,
+                status_url=url_for("feedback_job_status", job_id=job_id),
+            )
+        if job["status"] == "failed":
+            with feedback_jobs_lock:
+                feedback_jobs.pop(job_id, None)
+            session.pop("feedback_job_id", None)
+            return render_template(
+                "feedback_loading.html",
+                job_id="",
+                status_url="",
+                error=job["message"],
+            )
+        evaluations = job["evaluations"]
+        evaluation_source = job["evaluation_source"]
+        evaluation_note = job["evaluation_note"]
+        with feedback_jobs_lock:
+            feedback_jobs.pop(job_id, None)
+        session.pop("feedback_job_id", None)
+    else:
+        evaluations, evaluation_source, evaluation_note = evaluate_interview_answers(
+            questions, answers, role, difficulty, interview_mode, company
+        )
     scores = [item["score"] for item in evaluations]
     feedback_list = [item["feedback"] for item in evaluations]
     dimension_scores = [item["dimensions"] for item in evaluations]
@@ -1900,6 +2147,27 @@ def result():
         evaluation_source=evaluation_source,
         evaluation_note=evaluation_note
     )
+
+
+@app.route("/api/feedback/status/<job_id>")
+@login_required
+def feedback_job_status(job_id):
+    if session.get("feedback_job_id") != job_id:
+        return jsonify(error="Feedback job not found."), 404
+    with feedback_jobs_lock:
+        job = feedback_jobs.get(job_id)
+        if not job or job["user_id"] != session["user_id"]:
+            return jsonify(error="Feedback job not found."), 404
+        status = job["status"]
+
+    response = {"status": status}
+    if status == "complete":
+        response["result_url"] = url_for("result", job=job_id)
+    elif status == "failed":
+        response["message"] = job["message"]
+    else:
+        response["message"] = job["message"]
+    return jsonify(response)
 
 
 QUESTION_LIBRARY = [

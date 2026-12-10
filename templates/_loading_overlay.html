@@ -1,0 +1,13 @@
+{# Shared lightweight loader; premium.js drives its progress and page transitions. #}
+<div class="page-loader" id="page-loader" role="status" aria-live="polite" aria-label="Loading InterviewMate">
+    <div class="loader-content">
+        <img src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="" class="loader-mascot">
+        <p class="loader-wordmark">Interview<span>Mate</span> <small>AI</small></p>
+        <p class="loader-message">Getting your practice space ready</p>
+        <div class="loader-progress" role="progressbar" aria-label="Page loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <i></i>
+        </div>
+        <p class="loader-percent">0%</p>
+        <p class="loader-tip" aria-live="polite">Practice out loud for better recall.</p>
+    </div>
+</div>

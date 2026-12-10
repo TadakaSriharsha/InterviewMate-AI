@@ -58,6 +58,8 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertIn(b"84</strong><span>average score", response.data)
         self.assertIn(b"Python Developer", response.data)
         self.assertIn(b"Animated glowing orange InterviewMate AI sphere", response.data)
+        self.assertIn(b'id="page-loader"', response.data)
+        self.assertIn(b'class="three-hero-canvas"', response.data)
 
     def test_saved_theme_is_rendered_across_authenticated_pages(self):
         response = self.client.post(
@@ -235,7 +237,8 @@ class InterviewSessionTests(unittest.TestCase):
         self.assertIn(b"2 sessions this week", response.data)
         self.assertIn(b"85/100 average score", response.data)
         self.assertIn(b"Up 25 points vs last week", response.data)
-        self.assertNotIn(b"<canvas", response.data)
+        self.assertIn(b'id="score-trend-chart"', response.data)
+        self.assertIn(b'id="rubric-radar-chart"', response.data)
 
     def test_interview_tracks_offer_curated_questions_and_configurable_count(self):
         self.assertEqual(len(interviewmate.ROLES), 12)

@@ -419,10 +419,18 @@ button,.button{
 button:hover,.button:hover{filter:brightness(1.08);box-shadow:0 14px 36px rgba(255,127,45,.3),inset 0 1px rgba(255,255,255,.42)}
 button:focus-visible,.button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#ffc16c}
 .brand b,.lp-logo b{color:#ffb35b}
+.brand-copy{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:7px;line-height:1.05}
+.brand-wordmark{color:#f4f6f9;font-family:"Manrope","DM Sans",sans-serif;font-size:15px;font-weight:800;letter-spacing:-.045em;white-space:nowrap}
+.brand-wordmark>span{color:#ff9a43}
+.brand-ai-badge{padding:3px 6px;border:1px solid rgba(255,154,67,.48);border-radius:999px;color:#ffc56a;background:rgba(255,154,67,.09);font-size:9px;font-weight:800;letter-spacing:.1em;line-height:1}
+.brand-tagline{grid-column:1/-1;margin-top:3px;color:#a9a094;font-size:8px;font-weight:600;letter-spacing:.08em;white-space:nowrap}
 .brand-mark{
     color:#201107;background:linear-gradient(135deg,#ff8a36,#ffd07a);
     box-shadow:0 8px 26px rgba(255,139,56,.28);animation:amber-logo-glow 5s ease-in-out infinite;
 }
+.brand-mark.logo-symbol{flex:none;object-fit:contain;background:none;box-shadow:none;border-radius:0;animation:none}
+.lp-logo .brand-wordmark{font-size:16px}
+.lp-footer .brand-wordmark{font-size:14px}
 @keyframes amber-logo-glow{0%,100%{box-shadow:0 8px 22px rgba(255,139,56,.2)}50%{box-shadow:0 8px 32px rgba(255,174,88,.43)}}
 .sidebar{background:rgba(10,9,7,.96);border-right-color:rgba(255,178,96,.12)}
 .side-nav a.active,.side-nav a:hover,.sidebar-footer a:hover{color:#fff6e9;background:linear-gradient(95deg,rgba(255,146,58,.17),rgba(255,181,90,.045))}
