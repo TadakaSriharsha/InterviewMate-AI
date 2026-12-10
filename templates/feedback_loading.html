@@ -23,6 +23,7 @@
         <a class="button" id="feedback-retry" href="/result" {% if not error %}hidden{% endif %}>
             {% if error %}Continue with immediate feedback{% else %}Try again{% endif %}
         </a>
+        <noscript><a class="button" href="/result">Continue with immediate feedback</a></noscript>
         {% if error %}<p class="feedback-error" role="alert">{{ error }}</p>{% endif %}
     </main>
 </body>

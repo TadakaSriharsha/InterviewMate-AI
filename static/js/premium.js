@@ -85,12 +85,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     const themeButton = document.querySelector(".theme-toggle");
+    const themeSelect = document.querySelector('select[name="theme"]');
     const updateThemeButton = function () {
-        if (!themeButton) return;
         const isLight = document.body.classList.contains("light-mode");
-        themeButton.setAttribute("aria-pressed", String(isLight));
-        themeButton.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
-        themeButton.title = isLight ? "Switch to dark theme" : "Switch to light theme";
+        if (themeButton) {
+            themeButton.setAttribute("aria-pressed", String(isLight));
+            themeButton.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+            themeButton.title = isLight ? "Switch to dark theme" : "Switch to light theme";
+        }
+        if (themeSelect) themeSelect.value = isLight ? "light" : "dark";
     };
     try {
         const savedTheme = window.localStorage.getItem("interviewmate-theme");
@@ -107,6 +110,17 @@ document.addEventListener("DOMContentLoaded", function () {
             updateThemeButton();
             try {
                 window.localStorage.setItem("interviewmate-theme", isLight ? "light" : "dark");
+            } catch (error) {
+                console.warn("Could not save the theme preference.", error);
+            }
+        });
+    }
+    if (themeSelect) {
+        themeSelect.addEventListener("change", function () {
+            try {
+                window.localStorage.setItem(
+                    "interviewmate-theme", themeSelect.value === "light" ? "light" : "dark"
+                );
             } catch (error) {
                 console.warn("Could not save the theme preference.", error);
             }

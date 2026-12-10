@@ -26,6 +26,8 @@ The repository includes a Render Blueprint in `render.yaml`. Connect the reposit
 
 The current free-service database path is `/tmp/interviewmate.db`, which is ephemeral on Render and can be cleared when the service restarts or redeploys. Use a persistent disk and point `DATABASE_PATH` at its mount path if interview history must survive service replacement; keep a backup before changing the database path.
 
+Background feedback uses a bounded in-process thread pool, which matches the single Gunicorn worker configured in `render.yaml`. Keep one worker for this lightweight task runner; use a shared queue and result store before scaling to multiple worker processes or instances.
+
 ## Dashboard additions
 
 Signed-in users can view score trends, six-dimension rubric averages, practice activity, and a weakest-area recommendation at `/dashboard`. The dashboard offers per-account PDF exports at `/dashboard/report.pdf`; `/api/dashboard/analytics` returns the same analytics as JSON and requires authentication.
