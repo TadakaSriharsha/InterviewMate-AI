@@ -352,13 +352,9 @@ function initThreeHero(reducedMotion) {
         window.navigator.deviceMemory && window.navigator.deviceMemory < 4
     ) return;
 
-    const library = document.createElement("script");
-    library.src = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
-    library.async = true;
-    library.onload = function () {
-        if (!window.THREE || !canvas.isConnected) return;
+    import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(function (THREE) {
+        if (!canvas.isConnected) return;
         try {
-            const THREE = window.THREE;
             const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true});
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             const scene = new THREE.Scene();
@@ -460,10 +456,10 @@ function initThreeHero(reducedMotion) {
             window.requestAnimationFrame(animate);
         } catch (error) {
             console.warn("The optional 3D hero could not be initialized.", error);
+            canvas.remove();
         }
-    };
-    library.onerror = function () {
+    }).catch(function (error) {
+        console.warn("The optional 3D hero could not be loaded.", error);
         canvas.remove();
-    };
-    document.head.appendChild(library);
+    });
 }
