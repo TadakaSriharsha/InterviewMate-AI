@@ -7,9 +7,12 @@
     <title>InterviewMate AI · Your personal interview coach</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
 </head>
 <body class="landing {{ theme_class }}">
+    {% include "_loading_overlay.html" %}
     {% set start_url = url_for('dashboard') if session.get('user_id') else url_for('register') %}
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="lp-header">
@@ -56,6 +59,7 @@
             </div>
 
             <div class="lp-hero-visual" data-reveal="right" role="img" aria-label="Animated glowing orange InterviewMate AI sphere">
+                <canvas class="three-hero-canvas" aria-hidden="true"></canvas>
                 <div class="lp-sphere-scene">
                     <span class="lp-sphere-caption"><i></i> YOUR PERSONAL AI INTERVIEW COACH</span>
                     <div class="lp-sphere-orbit lp-sphere-orbit-one"><i></i></div>

@@ -6,9 +6,12 @@
     <title>{{ title }} · InterviewMate AI</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
     <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
 </head>
 <body class="app-shell {{ theme_class }}">
+    {% include "_loading_overlay.html" %}
     <aside class="sidebar">
         <a class="brand" href="/dashboard" aria-label="InterviewMate AI dashboard">
             <img class="brand-mark logo-symbol" src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="">
