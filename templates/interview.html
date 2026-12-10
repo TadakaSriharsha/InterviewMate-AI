@@ -116,6 +116,9 @@
         <button type="submit">
             Submit answer <span aria-hidden="true">→</span>
         </button>
+        {% if number == total %}
+        <input type="hidden" name="background_feedback" value="true">
+        {% endif %}
 
     </form>
 

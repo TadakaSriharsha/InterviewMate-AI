@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preparing feedback · InterviewMate AI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='interviewmate-mascot.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+    <script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
+</head>
+<body class="{{ theme_class }}">
+    {% include "_loading_overlay.html" %}
+    <main class="feedback-wait" id="feedback-job" data-status-url="{{ status_url }}">
+        <img src="{{ url_for('static', filename='interviewmate-mascot.svg') }}" alt="" class="feedback-mascot">
+        <p class="eyebrow">INTERVIEW COMPLETE</p>
+        <h1>Preparing your feedback</h1>
+        <p class="feedback-message" id="feedback-message" role="status" aria-live="polite">
+            Your answers are being reviewed against the six-dimension rubric.
+        </p>
+        <div class="feedback-wait-track" aria-hidden="true"><i></i></div>
+        <a class="button" id="feedback-retry" href="/result" {% if not error %}hidden{% endif %}>
+            {% if error %}Continue with immediate feedback{% else %}Try again{% endif %}
+        </a>
+        {% if error %}<p class="feedback-error" role="alert">{{ error }}</p>{% endif %}
+    </main>
+</body>
+</html>

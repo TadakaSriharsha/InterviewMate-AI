@@ -160,6 +160,39 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    const feedbackJob = document.querySelector("#feedback-job");
+    if (feedbackJob && feedbackJob.dataset.statusUrl) {
+        const statusMessage = document.querySelector("#feedback-message");
+        const retryLink = document.querySelector("#feedback-retry");
+        let failures = 0;
+        const checkFeedbackStatus = async function () {
+            try {
+                const response = await fetch(feedbackJob.dataset.statusUrl, {cache: "no-store"});
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || "Feedback status is unavailable.");
+                failures = 0;
+                if (result.status === "complete") {
+                    if (statusMessage) statusMessage.textContent = "Your feedback is ready. Opening your results…";
+                    window.location.assign(result.result_url);
+                    return;
+                }
+                if (result.status === "failed") {
+                    if (statusMessage) statusMessage.textContent = result.message;
+                    if (retryLink) retryLink.hidden = false;
+                    return;
+                }
+                if (statusMessage) statusMessage.textContent = result.message || "Reviewing your answers…";
+                window.setTimeout(checkFeedbackStatus, 1100);
+            } catch (error) {
+                failures += 1;
+                if (statusMessage) statusMessage.textContent = error.message || "Could not check feedback status.";
+                if (retryLink) retryLink.hidden = false;
+                if (failures < 3) window.setTimeout(checkFeedbackStatus, 1800);
+            }
+        };
+        checkFeedbackStatus();
+    }
+
     initThreeHero(reducedMotion);
 });
 
