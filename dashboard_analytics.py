@@ -33,12 +33,23 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
     start_day = today - timedelta(days=29)
     trend_rows = []
     activity_rows = []
+    summary = {"interview_count": 0, "average_score": 0.0, "best_score": 0}
+    active_days = set()
 
     if not session_frame.empty:
         session_frame["completed_day"] = pd.to_datetime(
             session_frame["completed_at"], errors="coerce"
         ).dt.date
         valid_sessions = session_frame.dropna(subset=["completed_day"]).copy()
+        all_interviews = valid_sessions[valid_sessions["role"] != "Daily Challenge"]
+        if not all_interviews.empty:
+            scores = pd.to_numeric(all_interviews["score"], errors="coerce").dropna()
+            summary = {
+                "interview_count": int(len(all_interviews)),
+                "average_score": round(float(scores.mean()), 1) if not scores.empty else 0.0,
+                "best_score": int(scores.max()) if not scores.empty else 0,
+            }
+        active_days = set(valid_sessions["completed_day"])
         recent_sessions = valid_sessions[
             (valid_sessions["completed_day"] >= start_day)
             & (valid_sessions["completed_day"] <= today)
@@ -93,8 +104,15 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
         if score is not None
     }
     weakest_area = min(scored_dimensions, key=scored_dimensions.get) if scored_dimensions else None
+    streak = 0
+    streak_day = today
+    while streak_day in active_days:
+        streak += 1
+        streak_day -= timedelta(days=1)
 
     return {
+        "stats": summary,
+        "streak": streak,
         "score_trend": trend_rows,
         "rubric": rubric_averages,
         "activity": activity_rows,

@@ -17,6 +17,7 @@
     <p class="eyebrow">PRACTICE COMPLETE</p>
     <h1>Your interview results</h1>
     <p class="result-summary">{{ role }} <span aria-hidden="true">·</span> {{ difficulty }} level <span aria-hidden="true">·</span> {{ interview_mode }}{% if company %} · {{ company }}{% endif %}</p>
+    <div class="result-celebration"><img src="{{ url_for('static', filename='interview-sparkles.gif') }}" alt="" loading="lazy"><div><strong>Session complete</strong><span>Every practice answer is a step toward your next interview.</span></div></div>
     <p class="evaluation-note"><strong>{{ evaluation_source }}</strong> · {{ evaluation_note }}</p>
 
     <div class="score-card">
