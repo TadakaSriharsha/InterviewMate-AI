@@ -157,6 +157,8 @@
                 <div class="session-filters" role="search">
                     <label class="sr-only" for="session-search">Search sessions</label>
                     <input id="session-search" type="search" placeholder="Search role or difficulty">
+                    <label class="sr-only" for="session-role">Filter by interview track</label>
+                    <select id="session-role"><option value="">All tracks</option>{% for role in roles %}<option>{{ role }}</option>{% endfor %}</select>
                     <label class="sr-only" for="session-difficulty">Filter by difficulty</label>
                     <select id="session-difficulty"><option value="">All difficulties</option>{% for difficulty in difficulties %}<option>{{ difficulty }}</option>{% endfor %}</select>
                 </div>

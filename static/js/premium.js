@@ -96,15 +96,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const search = document.querySelector("#session-search");
+    const roleFilter = document.querySelector("#session-role");
     const difficultyFilter = document.querySelector("#session-difficulty");
     const sessionRows = Array.from(document.querySelectorAll(".session-entry"));
     const emptyFilter = document.querySelector("#session-empty");
     const filterSessions = function () {
         const query = search ? search.value.trim().toLowerCase() : "";
+        const role = roleFilter ? roleFilter.value.toLowerCase() : "";
         const difficulty = difficultyFilter ? difficultyFilter.value.toLowerCase() : "";
         let visibleCount = 0;
         sessionRows.forEach(function (row) {
             const matches = (!query || row.dataset.role.includes(query) || row.dataset.difficulty.includes(query))
+                && (!role || row.dataset.role === role)
                 && (!difficulty || row.dataset.difficulty === difficulty);
             row.hidden = !matches;
             if (matches) visibleCount += 1;
@@ -112,6 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (emptyFilter) emptyFilter.hidden = visibleCount > 0;
     };
     if (search) search.addEventListener("input", filterSessions);
+    if (roleFilter) roleFilter.addEventListener("change", filterSessions);
     if (difficultyFilter) difficultyFilter.addEventListener("change", filterSessions);
 
     document.querySelectorAll("button, .button").forEach(function (button) {
@@ -285,8 +289,12 @@ function renderActivityHeatmap(activity) {
     today.setHours(0, 0, 0, 0);
     const firstDay = new Date(today);
     firstDay.setDate(today.getDate() - 83);
-    const countOffset = (7 - firstDay.getDay()) % 7;
-    firstDay.setDate(firstDay.getDate() - countOffset);
+    for (let index = 0; index < firstDay.getDay(); index += 1) {
+        const emptyCell = document.createElement("span");
+        emptyCell.className = "heatmap-day heatmap-empty";
+        emptyCell.setAttribute("aria-hidden", "true");
+        heatmap.appendChild(emptyCell);
+    }
     for (let index = 0; index < 84; index += 1) {
         const day = new Date(firstDay);
         day.setDate(firstDay.getDate() + index);

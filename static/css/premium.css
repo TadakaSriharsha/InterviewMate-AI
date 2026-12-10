@@ -12,6 +12,7 @@
 .loader-tip{min-height:20px;margin-top:12px;color:#a9a094;font-size:11px}
 .theme-toggle{border:1px solid var(--line);color:var(--text);background:var(--panel);box-shadow:none}
 .theme-toggle:hover{color:#ffc16c}
+.metric-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .metric-card{transform-style:preserve-3d;will-change:transform}
 .metric-card.tilt-active{transition:transform .12s ease-out}
 .metric-card.tilt-reset{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
@@ -39,7 +40,7 @@
 .weak-area-panel>p strong{color:var(--text)}
 .weak-area-panel .button{align-self:flex-start;padding:10px 13px;font-size:11px}
 .recommendation-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#ffc16c;background:rgba(255,157,65,.1)}
-.session-filters{display:grid;grid-template-columns:minmax(0,1fr) 175px;gap:9px;margin:14px 0 8px}
+.session-filters{display:grid;grid-template-columns:minmax(0,1fr) 175px 175px;gap:9px;margin:14px 0 8px}
 .session-filters input,.session-filters select{padding:9px 11px;font-size:12px}
 .session-table-wrap{overflow:auto}
 .session-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
