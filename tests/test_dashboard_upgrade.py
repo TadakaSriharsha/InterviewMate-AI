@@ -49,7 +49,7 @@ class DashboardUpgradeTests(unittest.TestCase):
         today = date(2026, 12, 10)
         sessions = [
             {"id": 1, "role": "Python Developer", "score": 82, "completed_at": today.isoformat()},
-            {"id": 2, "role": "Python Developer", "score": 90, "completed_at": today.isoformat()},
+            {"id": 2, "role": "Python Developer", "score": 90, "completed_at": "{} 12:00:00".format(today.isoformat())},
             {"id": 3, "role": "Daily Challenge", "score": 100, "completed_at": today.isoformat()},
         ]
         dimensions = {

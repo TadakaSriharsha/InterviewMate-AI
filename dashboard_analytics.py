@@ -50,7 +50,7 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
 
     if not session_frame.empty:
         session_frame["completed_day"] = pd.to_datetime(
-            session_frame["completed_at"], errors="coerce"
+            session_frame["completed_at"], format="mixed", errors="coerce"
         ).dt.date
         all_interviews = session_frame[session_frame["role"] != "Daily Challenge"]
         if not all_interviews.empty:

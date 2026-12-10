@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
         };
         const finishLoading = function () {
             window.clearInterval(interval);
+            window.clearInterval(tipInterval);
             setProgress(100);
             window.setTimeout(function () {
                 loader.classList.remove("is-visible");
