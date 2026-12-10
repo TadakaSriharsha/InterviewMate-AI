@@ -2,6 +2,7 @@
 
 import json
 from datetime import date, timedelta
+from functools import lru_cache
 
 import pandas as pd
 
@@ -24,6 +25,17 @@ RECOMMENDATION_LINKS = {
     "Relevance": "/answer-studio",
     "Completeness": "/answer-studio",
 }
+
+
+@lru_cache(maxsize=128)
+def _cached_rubric_averages(values_by_dimension):
+    return tuple(
+        (
+            dimension,
+            round(sum(values) / len(values), 1) if values else None,
+        )
+        for dimension, values in values_by_dimension
+    )
 
 
 def build_dashboard_analytics(session_rows, answer_rows, today=None):
@@ -94,10 +106,11 @@ def build_dashboard_analytics(session_rows, answer_rows, today=None):
             if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 100:
                 rubric_values[dimension].append(value)
 
-    rubric_averages = {
-        dimension: round(sum(values) / len(values), 1) if values else None
+    cached_values = tuple(
+        (dimension, tuple(values))
         for dimension, values in rubric_values.items()
-    }
+    )
+    rubric_averages = dict(_cached_rubric_averages(cached_values))
     scored_dimensions = {
         dimension: score
         for dimension, score in rubric_averages.items()
