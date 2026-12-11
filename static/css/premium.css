@@ -105,7 +105,7 @@ body.light-mode .session-table td strong{color:#9a4f20}
 .quick-actions-menu[hidden]{display:none}
 .quick-actions-menu:not([hidden]){animation:quick-actions-arrive .3s cubic-bezier(.2,.8,.2,1) both}
 .quick-actions-heading{padding:5px 8px 8px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
-.quick-actions-menu>a{display:grid;grid-template-columns:34px minmax(0,1fr) 18px;align-items:center;gap:10px;padding:9px;border:1px solid transparent;border-radius:11px;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.quick-actions-menu>a{display:grid;grid-template-columns:34px minmax(0,1fr) 18px;align-items:center;gap:10px;padding:9px;border:1px solid transparent;border-radius:11px;transition:transform .2s ease,border-color .2s ease,background .2s ease;animation:quick-actions-link-arrive .34s cubic-bezier(.2,.8,.2,1) both}
 .quick-actions-menu>a:hover{transform:translateX(3px);border-color:rgba(255,157,65,.16);background:rgba(255,157,65,.07)}
 .quick-actions-menu>a:nth-of-type(2){animation-delay:.04s}
 .quick-actions-menu>a:nth-of-type(3){animation-delay:.08s}
@@ -118,16 +118,17 @@ body.light-mode .session-table td strong{color:#9a4f20}
 .quick-actions-menu b{color:#ffb45c;font-size:15px;transition:transform .2s ease}
 .quick-actions-menu>a:hover b{transform:translateX(3px)}
 .quick-actions-toggle:focus-visible,.quick-actions-menu a:focus-visible{outline:3px solid #ffc16c;outline-offset:3px}
-.app-shell .button,.app-shell button:not(.menu-toggle){transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,filter .24s ease}
-.app-shell .button:hover,.app-shell button:not(.menu-toggle):hover{transform:translateY(-3px) scale(1.025);filter:saturate(1.12)}
-.app-shell .button:active,.app-shell button:not(.menu-toggle):active{transform:scale(.97);transition-duration:.1s}
-.app-shell .panel{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease}
-.app-shell .panel:hover{transform:translateY(-3px)}
+body:not(.landing) .button,body:not(.landing) button:not(.menu-toggle){transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,filter .24s ease}
+body:not(.landing) .button:hover,body:not(.landing) button:not(.menu-toggle):hover{transform:translateY(-3px) scale(1.025);filter:saturate(1.12)}
+body:not(.landing) .button:active,body:not(.landing) button:not(.menu-toggle):active{transform:scale(.97);transition-duration:.1s}
+body:not(.landing) .panel,body:not(.landing) .interview-container,body:not(.landing) .form-container,body:not(.landing) .score-card{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease}
+body:not(.landing) .panel:hover,body:not(.landing) .interview-container:hover,body:not(.landing) .form-container:hover,body:not(.landing) .score-card:hover{transform:translateY(-3px)}
 .app-shell .brand-mark.logo-symbol{animation:brand-float 3.8s ease-in-out infinite}
 .result-container .score-card{animation:score-arrive .75s cubic-bezier(.2,.8,.2,1) both}
 @keyframes quick-actions-float{0%,100%{translate:0 0}50%{translate:0 -4px}}
 @keyframes quick-actions-glow{0%,100%{box-shadow:0 12px 32px rgba(255,132,48,.27),0 0 0 0 rgba(255,173,87,.12)}50%{box-shadow:0 12px 34px rgba(255,132,48,.36),0 0 0 7px rgba(255,173,87,.08)}}
 @keyframes quick-actions-arrive{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes quick-actions-link-arrive{from{opacity:0;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
 @keyframes brand-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(2deg)}}
 @media(max-width:600px){.quick-actions{right:14px;bottom:14px}.quick-actions-toggle{padding:11px 13px}.quick-actions-menu{width:min(310px,calc(100vw - 28px))}}
-@media(prefers-reduced-motion:reduce){.quick-actions-toggle,.quick-actions-menu:not([hidden]),.quick-actions-menu>a,.app-shell .brand-mark.logo-symbol,.result-container .score-card{animation:none!important}.quick-actions-menu>a,.quick-actions-menu b,.quick-actions-toggle-caret,.app-shell .button,.app-shell button:not(.menu-toggle),.app-shell .panel{transition:none!important}.quick-actions-toggle{translate:none!important}.app-shell .panel:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.quick-actions-toggle,.quick-actions-menu:not([hidden]),.quick-actions-menu>a,body:not(.landing) .brand-mark.logo-symbol,.result-container .score-card{animation:none!important}.quick-actions-menu>a,.quick-actions-menu b,.quick-actions-toggle-caret,body:not(.landing) .button,body:not(.landing) button:not(.menu-toggle),body:not(.landing) .panel,body:not(.landing) .interview-container,body:not(.landing) .form-container,body:not(.landing) .score-card{transition:none!important}.quick-actions-toggle{translate:none!important}body:not(.landing) .panel:hover,body:not(.landing) .interview-container:hover,body:not(.landing) .form-container:hover,body:not(.landing) .score-card:hover{transform:none}}
