@@ -128,6 +128,46 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    const quickActions = document.querySelector("[data-quick-actions]");
+    if (quickActions) {
+        const quickActionsToggle = quickActions.querySelector(".quick-actions-toggle");
+        const quickActionsMenu = quickActions.querySelector(".quick-actions-menu");
+        const setQuickActionsOpen = function (isOpen) {
+            quickActionsToggle.setAttribute("aria-expanded", String(isOpen));
+            quickActionsToggle.setAttribute(
+                "aria-label", isOpen ? "Close quick actions" : "Open quick actions"
+            );
+            quickActionsMenu.hidden = !isOpen;
+            quickActions.classList.toggle("is-open", isOpen);
+        };
+
+        quickActionsToggle.addEventListener("click", function () {
+            setQuickActionsOpen(quickActionsToggle.getAttribute("aria-expanded") !== "true");
+        });
+        quickActionsMenu.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("click", function () {
+                setQuickActionsOpen(false);
+            });
+        });
+        document.addEventListener("click", function (event) {
+            if (
+                quickActionsToggle.getAttribute("aria-expanded") === "true" &&
+                !quickActions.contains(event.target)
+            ) {
+                setQuickActionsOpen(false);
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (
+                event.key === "Escape" &&
+                quickActionsToggle.getAttribute("aria-expanded") === "true"
+            ) {
+                setQuickActionsOpen(false);
+                quickActionsToggle.focus();
+            }
+        });
+    }
+
     const search = document.querySelector("#session-search");
     const roleFilter = document.querySelector("#session-role");
     const difficultyFilter = document.querySelector("#session-difficulty");
